@@ -1,0 +1,22 @@
+import QRCode from 'qrcode';
+
+export const generateQRCode = async (text: string): Promise<string> => {
+  try {
+    const qrDataUrl = await QRCode.toDataURL(text, {
+      width: 400,
+      margin: 2,
+      color: {
+        dark: '#1e40af', // primary color
+        light: '#ffffff',
+      },
+    });
+    return qrDataUrl;
+  } catch (error) {
+    console.error('Error generating QR code:', error);
+    throw error;
+  }
+};
+
+export const generateAssetUrl = (uid: string): string => {
+  return `${window.location.origin}/asset/${uid}`;
+};
