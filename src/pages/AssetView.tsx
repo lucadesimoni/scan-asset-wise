@@ -1,0 +1,282 @@
+import { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Loader2, ArrowLeft, ExternalLink, MapPin, Package } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+interface Asset {
+  id: string;
+  uid: string;
+  name: string;
+  description: string;
+  asset_classes: { name: string };
+  asset_subclasses: { name: string } | null;
+  areas: {
+    name: string;
+    floors: {
+      name: string;
+      buildings: {
+        name: string;
+        sites: {
+          name: string;
+          address: string;
+        };
+      };
+    };
+  } | null;
+}
+
+interface Service {
+  name: string;
+  description: string;
+  url: string;
+  icon: string;
+}
+
+const AssetView = () => {
+  const { uid } = useParams<{ uid: string }>();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(true);
+  const [asset, setAsset] = useState<Asset | null>(null);
+  const [services, setServices] = useState<Service[]>([]);
+
+  useEffect(() => {
+    if (uid) {
+      fetchAsset();
+    }
+  }, [uid]);
+
+  const fetchAsset = async () => {
+    try {
+      // Fetch asset with full location hierarchy
+      const { data: assetData, error: assetError } = await supabase
+        .from('assets')
+        .select(`
+          id,
+          uid,
+          name,
+          description,
+          asset_classes!inner(name),
+          asset_subclasses(name),
+          areas(
+            name,
+            floors(
+              name,
+              buildings(
+                name,
+                sites(name, address)
+              )
+            )
+          )
+        `)
+        .eq('uid', uid)
+        .maybeSingle();
+
+      if (assetError) throw assetError;
+
+      if (!assetData) {
+        toast({
+          title: "Asset not found",
+          description: "The asset you're looking for doesn't exist.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setAsset(assetData as unknown as Asset);
+
+      // Fetch services for this asset
+      await fetchServices(assetData.id, assetData.asset_classes?.name);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchServices = async (assetId: string, className: string) => {
+    try {
+      // Fetch asset-specific services
+      const { data: assetServices } = await supabase
+        .from('asset_services')
+        .select(`
+          services(name, description, url, icon)
+        `)
+        .eq('asset_id', assetId);
+
+      // Fetch class default services
+      const { data: classData } = await supabase
+        .from('asset_classes')
+        .select('id')
+        .eq('name', className)
+        .single();
+
+      let classServices: any[] = [];
+      if (classData) {
+        const { data } = await supabase
+          .from('class_services')
+          .select(`
+            services(name, description, url, icon)
+          `)
+          .eq('asset_class_id', classData.id);
+        
+        classServices = data || [];
+      }
+
+      // Combine and deduplicate services
+      const allServices = [
+        ...(assetServices?.map(s => s.services) || []),
+        ...(classServices?.map(s => s.services) || [])
+      ].filter(Boolean);
+
+      const uniqueServices = Array.from(
+        new Map(allServices.map(s => [s.url, s])).values()
+      );
+
+      setServices(uniqueServices as Service[]);
+    } catch (error: any) {
+      console.error('Error fetching services:', error);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-subtle">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!asset) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-subtle p-4">
+        <Card className="max-w-md">
+          <CardHeader>
+            <CardTitle>Asset Not Found</CardTitle>
+            <CardDescription>The asset you're looking for doesn't exist.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button onClick={() => navigate('/')}>Go to Dashboard</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const location = asset.areas;
+  const site = location?.floors?.buildings?.sites;
+
+  return (
+    <div className="min-h-screen bg-gradient-subtle p-4">
+      <div className="container mx-auto max-w-4xl">
+        <Button
+          variant="outline"
+          onClick={() => navigate(-1)}
+          className="mb-6"
+        >
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Back
+        </Button>
+
+        <Card className="shadow-elevated mb-6">
+          <CardHeader>
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-2">
+                  <Package className="h-6 w-6 text-primary" />
+                  <Badge variant="secondary">{asset.uid}</Badge>
+                </div>
+                <CardTitle className="text-3xl mb-2">{asset.name}</CardTitle>
+                {asset.description && (
+                  <CardDescription className="text-base">
+                    {asset.description}
+                  </CardDescription>
+                )}
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <h3 className="font-semibold text-sm text-muted-foreground mb-2">Asset Type</h3>
+              <div className="flex gap-2">
+                <Badge className="bg-primary">{asset.asset_classes.name}</Badge>
+                {asset.asset_subclasses && (
+                  <Badge variant="outline">{asset.asset_subclasses.name}</Badge>
+                )}
+              </div>
+            </div>
+
+            {location && (
+              <div>
+                <h3 className="font-semibold text-sm text-muted-foreground mb-2 flex items-center gap-2">
+                  <MapPin className="h-4 w-4" />
+                  Location
+                </h3>
+                <div className="text-sm space-y-1">
+                  {site && (
+                    <>
+                      <p><span className="text-muted-foreground">Site:</span> {site.name}</p>
+                      {site.address && (
+                        <p><span className="text-muted-foreground">Address:</span> {site.address}</p>
+                      )}
+                    </>
+                  )}
+                  {location.floors?.buildings && (
+                    <p><span className="text-muted-foreground">Building:</span> {location.floors.buildings.name}</p>
+                  )}
+                  {location.floors && (
+                    <p><span className="text-muted-foreground">Floor:</span> {location.floors.name}</p>
+                  )}
+                  <p><span className="text-muted-foreground">Area:</span> {location.name}</p>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {services.length > 0 && (
+          <Card className="shadow-elevated">
+            <CardHeader>
+              <CardTitle>Available Services</CardTitle>
+              <CardDescription>
+                Access documentation, maintenance portals, and other resources
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {services.map((service, index) => (
+                  <Button
+                    key={index}
+                    variant="outline"
+                    className="justify-start h-auto py-4"
+                    onClick={() => window.open(service.url, '_blank')}
+                  >
+                    <div className="flex items-center gap-3 w-full">
+                      <ExternalLink className="h-5 w-5 text-primary flex-shrink-0" />
+                      <div className="text-left flex-1">
+                        <div className="font-semibold">{service.name}</div>
+                        {service.description && (
+                          <div className="text-xs text-muted-foreground">{service.description}</div>
+                        )}
+                      </div>
+                    </div>
+                  </Button>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default AssetView;
