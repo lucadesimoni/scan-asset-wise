@@ -1,0 +1,173 @@
+import { z } from 'zod';
+
+// User Roles validation
+export const userRoleSchema = z.object({
+  user_id: z.string().uuid({ message: 'Must be a valid UUID' }),
+  role: z.enum(['admin', 'configurator', 'viewer'], { 
+    errorMap: () => ({ message: 'Must select a valid role' })
+  }),
+});
+
+// Asset validation
+export const assetSchema = z.object({
+  name: z.string()
+    .trim()
+    .min(1, { message: 'Name is required' })
+    .max(255, { message: 'Name must be less than 255 characters' }),
+  description: z.string()
+    .transform(val => val === '' ? null : val)
+    .nullable()
+    .refine(val => val === null || val.length <= 1000, {
+      message: 'Description must be less than 1000 characters'
+    }),
+  asset_class_id: z.string()
+    .uuid({ message: 'Must select a valid asset class' }),
+  asset_subclass_id: z.string()
+    .transform(val => val === '' ? null : val)
+    .nullable(),
+  area_id: z.string()
+    .transform(val => val === '' ? null : val)
+    .nullable(),
+});
+
+// Hierarchy validation
+export const enterpriseSchema = z.object({
+  name: z.string()
+    .trim()
+    .min(1, { message: 'Name is required' })
+    .max(255, { message: 'Name must be less than 255 characters' }),
+  code: z.string()
+    .trim()
+    .min(1, { message: 'Code is required' })
+    .max(50, { message: 'Code must be less than 50 characters' }),
+  description: z.string()
+    .transform(val => val === '' ? null : val)
+    .nullable()
+    .refine(val => val === null || val.length <= 1000, {
+      message: 'Description must be less than 1000 characters'
+    }),
+});
+
+export const siteSchema = z.object({
+  name: z.string()
+    .trim()
+    .min(1, { message: 'Name is required' })
+    .max(255, { message: 'Name must be less than 255 characters' }),
+  code: z.string()
+    .trim()
+    .min(1, { message: 'Code is required' })
+    .max(50, { message: 'Code must be less than 50 characters' }),
+  address: z.string()
+    .transform(val => val === '' ? null : val)
+    .nullable()
+    .refine(val => val === null || val.length <= 500, {
+      message: 'Address must be less than 500 characters'
+    }),
+  enterprise_id: z.string()
+    .uuid({ message: 'Must select a valid enterprise' }),
+});
+
+export const buildingSchema = z.object({
+  name: z.string()
+    .trim()
+    .min(1, { message: 'Name is required' })
+    .max(255, { message: 'Name must be less than 255 characters' }),
+  code: z.string()
+    .trim()
+    .min(1, { message: 'Code is required' })
+    .max(50, { message: 'Code must be less than 50 characters' }),
+  site_id: z.string()
+    .uuid({ message: 'Must select a valid site' }),
+});
+
+export const floorSchema = z.object({
+  name: z.string()
+    .trim()
+    .min(1, { message: 'Name is required' })
+    .max(255, { message: 'Name must be less than 255 characters' }),
+  code: z.string()
+    .trim()
+    .min(1, { message: 'Code is required' })
+    .max(50, { message: 'Code must be less than 50 characters' }),
+  level: z.union([
+    z.coerce.number().int({ message: 'Level must be an integer' }),
+    z.literal('').transform(() => null),
+    z.null()
+  ]),
+  building_id: z.string()
+    .uuid({ message: 'Must select a valid building' }),
+});
+
+export const areaSchema = z.object({
+  name: z.string()
+    .trim()
+    .min(1, { message: 'Name is required' })
+    .max(255, { message: 'Name must be less than 255 characters' }),
+  code: z.string()
+    .trim()
+    .min(1, { message: 'Code is required' })
+    .max(50, { message: 'Code must be less than 50 characters' }),
+  floor_id: z.string()
+    .uuid({ message: 'Must select a valid floor' }),
+});
+
+// Asset Classes validation
+export const assetClassSchema = z.object({
+  name: z.string()
+    .trim()
+    .min(1, { message: 'Name is required' })
+    .max(255, { message: 'Name must be less than 255 characters' }),
+  code: z.string()
+    .trim()
+    .min(1, { message: 'Code is required' })
+    .max(50, { message: 'Code must be less than 50 characters' }),
+  description: z.string()
+    .transform(val => val === '' ? null : val)
+    .nullable()
+    .refine(val => val === null || val.length <= 1000, {
+      message: 'Description must be less than 1000 characters'
+    }),
+});
+
+export const assetSubclassSchema = z.object({
+  name: z.string()
+    .trim()
+    .min(1, { message: 'Name is required' })
+    .max(255, { message: 'Name must be less than 255 characters' }),
+  code: z.string()
+    .trim()
+    .min(1, { message: 'Code is required' })
+    .max(50, { message: 'Code must be less than 50 characters' }),
+  description: z.string()
+    .transform(val => val === '' ? null : val)
+    .nullable()
+    .refine(val => val === null || val.length <= 1000, {
+      message: 'Description must be less than 1000 characters'
+    }),
+  asset_class_id: z.string()
+    .uuid({ message: 'Must select a valid asset class' }),
+});
+
+// Services validation
+export const serviceSchema = z.object({
+  name: z.string()
+    .trim()
+    .min(1, { message: 'Name is required' })
+    .max(255, { message: 'Name must be less than 255 characters' }),
+  url: z.string()
+    .trim()
+    .url({ message: 'Must be a valid URL' })
+    .max(500, { message: 'URL must be less than 500 characters' }),
+  description: z.string()
+    .transform(val => val === '' ? null : val)
+    .nullable()
+    .refine(val => val === null || val.length <= 1000, {
+      message: 'Description must be less than 1000 characters'
+    }),
+  icon: z.string()
+    .transform(val => val === '' ? null : val)
+    .nullable()
+    .refine(val => val === null || val.length <= 50, {
+      message: 'Icon name must be less than 50 characters'
+    }),
+});

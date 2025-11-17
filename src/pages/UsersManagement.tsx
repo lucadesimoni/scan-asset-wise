@@ -12,6 +12,8 @@ import { DataTable } from '@/components/DataTable';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { userRoleSchema } from '@/lib/validation';
+import { z } from 'zod';
 
 const UsersManagement = () => {
   const { hasRole } = useAuth();
@@ -40,8 +42,24 @@ const UsersManagement = () => {
 
   const createUserRole = useMutation({
     mutationFn: async (data: any) => {
-      const { error } = await supabase.from('user_roles').insert(data);
+      const validated = userRoleSchema.parse(data) as { user_id: string; role: 'admin' | 'configurator' | 'viewer' };
+      const { error } = await supabase.from('user_roles').insert([validated]);
       if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ 
+          title: 'Validation Error', 
+          description: error.errors[0].message,
+          variant: 'destructive' 
+        });
+      } else {
+        toast({ 
+          title: 'Error creating user role', 
+          description: error.message,
+          variant: 'destructive' 
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-roles'] });

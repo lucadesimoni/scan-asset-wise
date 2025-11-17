@@ -10,6 +10,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { generateQRCode, generateAssetUrl } from '@/lib/qrcode';
+import { assetSchema } from '@/lib/validation';
+import { z } from 'zod';
 
 const AssetsManagement = () => {
   const { hasRole } = useAuth();
@@ -66,16 +68,32 @@ const AssetsManagement = () => {
 
   const createAsset = useMutation({
     mutationFn: async (data: any) => {
+      const validated = assetSchema.parse(data) as { name: string; asset_class_id: string; description?: string | null; asset_subclass_id?: string | null; area_id?: string | null };
       const uid = `AST-${Date.now()}`;
       const url = generateAssetUrl(uid);
       const qrCode = await generateQRCode(url);
       
-      const { error } = await supabase.from('assets').insert({
-        ...data,
+      const { error } = await supabase.from('assets').insert([{
+        ...validated,
         uid,
         qr_code_data: qrCode,
-      });
+      }]);
       if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ 
+          title: 'Validation Error', 
+          description: error.errors[0].message,
+          variant: 'destructive' 
+        });
+      } else {
+        toast({ 
+          title: 'Error creating asset', 
+          description: error.message,
+          variant: 'destructive' 
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['assets'] });
@@ -86,8 +104,24 @@ const AssetsManagement = () => {
 
   const updateAsset = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
-      const { error } = await supabase.from('assets').update(data).eq('id', id);
+      const validated = assetSchema.parse(data) as { name: string; asset_class_id: string; description?: string | null; asset_subclass_id?: string | null; area_id?: string | null };
+      const { error } = await supabase.from('assets').update(validated).eq('id', id);
       if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ 
+          title: 'Validation Error', 
+          description: error.errors[0].message,
+          variant: 'destructive' 
+        });
+      } else {
+        toast({ 
+          title: 'Error updating asset', 
+          description: error.message,
+          variant: 'destructive' 
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['assets'] });

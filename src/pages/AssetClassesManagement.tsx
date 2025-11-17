@@ -17,6 +17,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { assetClassSchema, assetSubclassSchema } from '@/lib/validation';
+import { z } from 'zod';
 
 const AssetClassesManagement = () => {
   const { hasRole } = useAuth();
@@ -81,8 +83,24 @@ const AssetClassesManagement = () => {
 
   const createAssetClass = useMutation({
     mutationFn: async (data: any) => {
-      const { error } = await supabase.from('asset_classes').insert(data);
+      const validated = assetClassSchema.parse(data) as { name: string; code: string; description?: string | null };
+      const { error } = await supabase.from('asset_classes').insert([validated]);
       if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ 
+          title: 'Validation Error', 
+          description: error.errors[0].message,
+          variant: 'destructive' 
+        });
+      } else {
+        toast({ 
+          title: 'Error creating asset class', 
+          description: error.message,
+          variant: 'destructive' 
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['asset-classes'] });
@@ -93,8 +111,24 @@ const AssetClassesManagement = () => {
 
   const updateAssetClass = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
-      const { error } = await supabase.from('asset_classes').update(data).eq('id', id);
+      const validated = assetClassSchema.parse(data) as { name: string; code: string; description?: string | null };
+      const { error } = await supabase.from('asset_classes').update(validated).eq('id', id);
       if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ 
+          title: 'Validation Error', 
+          description: error.errors[0].message,
+          variant: 'destructive' 
+        });
+      } else {
+        toast({ 
+          title: 'Error updating asset class', 
+          description: error.message,
+          variant: 'destructive' 
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['asset-classes'] });
