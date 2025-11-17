@@ -51,9 +51,19 @@ const ScanAsset = () => {
       );
     } catch (error: any) {
       console.error('Scanner error:', error);
-      setScannerError(
-        error.message || 'Failed to start camera. Please ensure camera permissions are granted.'
-      );
+      let errorMessage = 'Failed to start camera. ';
+      
+      if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+        errorMessage += 'Camera permission was denied. Please enable camera access in your browser settings and reload the page.';
+      } else if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
+        errorMessage += 'No camera found on this device.';
+      } else if (error.name === 'NotReadableError' || error.name === 'TrackStartError') {
+        errorMessage += 'Camera is already in use by another application.';
+      } else {
+        errorMessage += error.message || 'Please ensure camera permissions are granted and try again.';
+      }
+      
+      setScannerError(errorMessage);
       setIsScanning(false);
     }
   };
@@ -99,18 +109,18 @@ const ScanAsset = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-subtle p-4">
-      <div className="container mx-auto max-w-2xl">
+    <div className="min-h-screen bg-gradient-subtle">
+      <div className="w-full">
         <Button
           variant="outline"
           onClick={() => navigate('/')}
-          className="mb-6"
+          className="m-4"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back to Dashboard
         </Button>
 
-        <Card className="shadow-elevated">
+        <Card className="shadow-elevated rounded-none border-x-0">
           <CardHeader className="text-center">
             <div className="flex justify-center mb-4">
               <div className="p-4 bg-accent rounded-lg">

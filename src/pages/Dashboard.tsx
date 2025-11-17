@@ -1,8 +1,9 @@
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Building2, Package, Settings, QrCode, LogOut } from 'lucide-react';
+import { Building2, Package, Settings, QrCode, LogOut, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { AreaSearch } from '@/components/AreaSearch';
 
 const Dashboard = () => {
   const { user, roles, signOut, hasRole } = useAuth();
@@ -10,6 +11,7 @@ const Dashboard = () => {
 
   const isAdmin = hasRole('admin');
   const isConfigurator = hasRole('configurator');
+  const isViewer = hasRole('viewer') && !isAdmin && !isConfigurator;
 
   return (
     <div className="min-h-screen bg-gradient-subtle">
@@ -37,11 +39,48 @@ const Dashboard = () => {
           <p className="text-muted-foreground">
             {isAdmin && 'You have full administrative access'}
             {isConfigurator && !isAdmin && 'You can configure assets and generate QR codes'}
-            {!isAdmin && !isConfigurator && 'Scan QR codes to view asset information'}
+            {isViewer && 'Scan QR codes or search for assets by area'}
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {isViewer ? (
+          <div className="space-y-6">
+            <div className="grid md:grid-cols-2 gap-6">
+              <Card className="shadow-card hover:shadow-elevated transition-shadow cursor-pointer" onClick={() => navigate('/scan')}>
+                <CardHeader>
+                  <QrCode className="h-10 w-10 text-primary mb-2" />
+                  <CardTitle>Scan QR Code</CardTitle>
+                  <CardDescription>
+                    Use your camera to scan asset QR codes
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+
+              <Card className="shadow-card">
+                <CardHeader>
+                  <Search className="h-10 w-10 text-accent mb-2" />
+                  <CardTitle>Search by Area</CardTitle>
+                  <CardDescription>
+                    Find assets by searching for areas
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            </div>
+
+            <Card className="shadow-card">
+              <CardHeader>
+                <CardTitle>Search Assets by Area</CardTitle>
+                <CardDescription>
+                  Enter an area name or code to find all assets in that location
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <AreaSearch />
+              </CardContent>
+            </Card>
+          </div>
+        ) : (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {(isAdmin || isConfigurator) && (
             <>
               <Card className="shadow-card hover:shadow-elevated transition-shadow cursor-pointer" onClick={() => navigate('/hierarchy')}>
@@ -100,16 +139,17 @@ const Dashboard = () => {
             </>
           )}
 
-          <Card className="shadow-card hover:shadow-elevated transition-shadow cursor-pointer" onClick={() => navigate('/scan')}>
-            <CardHeader>
-              <QrCode className="h-10 w-10 text-accent mb-2" />
-              <CardTitle>Scan QR Code</CardTitle>
-              <CardDescription>
-                Scan or enter asset UID to view details
-              </CardDescription>
-            </CardHeader>
-          </Card>
-        </div>
+            <Card className="shadow-card hover:shadow-elevated transition-shadow cursor-pointer" onClick={() => navigate('/scan')}>
+              <CardHeader>
+                <QrCode className="h-10 w-10 text-accent mb-2" />
+                <CardTitle>Scan QR Code</CardTitle>
+                <CardDescription>
+                  Scan or enter asset UID to view details
+                </CardDescription>
+              </CardHeader>
+            </Card>
+          </div>
+        )}
 
         {roles.length === 0 && (
           <Card className="mt-8 border-muted-foreground/20">
