@@ -12,6 +12,8 @@ import { DataTable } from '@/components/DataTable';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { serviceSchema } from '@/lib/validation';
+import { z } from 'zod';
 
 const ServicesManagement = () => {
   const { hasRole } = useAuth();
@@ -37,8 +39,24 @@ const ServicesManagement = () => {
 
   const createService = useMutation({
     mutationFn: async (data: any) => {
-      const { error } = await supabase.from('services').insert(data);
+      const validated = serviceSchema.parse(data) as { name: string; url: string; description?: string | null; icon?: string | null };
+      const { error } = await supabase.from('services').insert([validated]);
       if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ 
+          title: 'Validation Error', 
+          description: error.errors[0].message,
+          variant: 'destructive' 
+        });
+      } else {
+        toast({ 
+          title: 'Error creating service', 
+          description: error.message,
+          variant: 'destructive' 
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['services'] });

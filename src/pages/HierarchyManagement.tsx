@@ -14,6 +14,14 @@ import { DataTable } from '@/components/DataTable';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { 
+  enterpriseSchema, 
+  siteSchema, 
+  buildingSchema, 
+  floorSchema, 
+  areaSchema 
+} from '@/lib/validation';
+import { z } from 'zod';
 
 const HierarchyManagement = () => {
   const { hasRole } = useAuth();
@@ -89,8 +97,24 @@ const HierarchyManagement = () => {
   // Create mutations for each level
   const createEnterprise = useMutation({
     mutationFn: async (data: any) => {
-      const { error } = await supabase.from('enterprises').insert(data);
+      const validated = enterpriseSchema.parse(data) as { name: string; code: string; description?: string | null };
+      const { error } = await supabase.from('enterprises').insert([validated]);
       if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ 
+          title: 'Validation Error', 
+          description: error.errors[0].message,
+          variant: 'destructive' 
+        });
+      } else {
+        toast({ 
+          title: 'Error creating enterprise', 
+          description: error.message,
+          variant: 'destructive' 
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['enterprises'] });
@@ -102,8 +126,24 @@ const HierarchyManagement = () => {
 
   const createSite = useMutation({
     mutationFn: async (data: any) => {
-      const { error } = await supabase.from('sites').insert(data);
+      const validated = siteSchema.parse(data) as { name: string; code: string; enterprise_id: string; address?: string | null };
+      const { error} = await supabase.from('sites').insert([validated]);
       if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ 
+          title: 'Validation Error', 
+          description: error.errors[0].message,
+          variant: 'destructive' 
+        });
+      } else {
+        toast({ 
+          title: 'Error creating site', 
+          description: error.message,
+          variant: 'destructive' 
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sites'] });
@@ -115,8 +155,24 @@ const HierarchyManagement = () => {
 
   const createBuilding = useMutation({
     mutationFn: async (data: any) => {
-      const { error } = await supabase.from('buildings').insert(data);
+      const validated = buildingSchema.parse(data) as { name: string; code: string; site_id: string };
+      const { error } = await supabase.from('buildings').insert([validated]);
       if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ 
+          title: 'Validation Error', 
+          description: error.errors[0].message,
+          variant: 'destructive' 
+        });
+      } else {
+        toast({ 
+          title: 'Error creating building', 
+          description: error.message,
+          variant: 'destructive' 
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['buildings'] });
@@ -128,8 +184,24 @@ const HierarchyManagement = () => {
 
   const createFloor = useMutation({
     mutationFn: async (data: any) => {
-      const { error } = await supabase.from('floors').insert(data);
+      const validated = floorSchema.parse(data) as { name: string; code: string; building_id: string; level?: number | null };
+      const { error } = await supabase.from('floors').insert([validated]);
       if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ 
+          title: 'Validation Error', 
+          description: error.errors[0].message,
+          variant: 'destructive' 
+        });
+      } else {
+        toast({ 
+          title: 'Error creating floor', 
+          description: error.message,
+          variant: 'destructive' 
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['floors'] });
@@ -141,8 +213,24 @@ const HierarchyManagement = () => {
 
   const createArea = useMutation({
     mutationFn: async (data: any) => {
-      const { error } = await supabase.from('areas').insert(data);
+      const validated = areaSchema.parse(data) as { name: string; code: string; floor_id: string };
+      const { error } = await supabase.from('areas').insert([validated]);
       if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ 
+          title: 'Validation Error', 
+          description: error.errors[0].message,
+          variant: 'destructive' 
+        });
+      } else {
+        toast({ 
+          title: 'Error creating area', 
+          description: error.message,
+          variant: 'destructive' 
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['areas'] });
