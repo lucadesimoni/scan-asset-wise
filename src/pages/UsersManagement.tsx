@@ -1,18 +1,66 @@
+import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Users, Shield } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ArrowLeft, Plus } from 'lucide-react';
+import { DataTable } from '@/components/DataTable';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 const UsersManagement = () => {
   const { hasRole } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [openDialog, setOpenDialog] = useState(false);
+  const [formData, setFormData] = useState<any>({});
 
   if (!hasRole('admin')) {
     navigate('/');
     return null;
   }
+
+  const { data: userRoles = [] } = useQuery({
+    queryKey: ['user-roles'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('user_roles')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const createUserRole = useMutation({
+    mutationFn: async (data: any) => {
+      const { error } = await supabase.from('user_roles').insert(data);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-roles'] });
+      toast({ title: 'User role assigned successfully' });
+      setOpenDialog(false);
+      setFormData({});
+    },
+  });
+
+  const deleteUserRole = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('user_roles').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-roles'] });
+      toast({ title: 'User role removed successfully' });
+    },
+  });
 
   return (
     <div className="min-h-screen bg-gradient-subtle">
@@ -29,123 +77,72 @@ const UsersManagement = () => {
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground mb-2">User Management</h1>
           <p className="text-muted-foreground">
-            Assign roles and manage user permissions
+            Manage user roles and permissions
           </p>
         </div>
 
-        <Card className="shadow-card mb-6">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle>Role-Based Access Control</CardTitle>
-                <CardDescription>Understanding user roles in SmartAsset Manager</CardDescription>
-              </div>
-              <Shield className="h-10 w-10 text-primary" />
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-3">
-              <div className="p-4 bg-muted rounded-lg">
-                <div className="flex items-center gap-2 mb-2">
-                  <Badge className="bg-primary">Admin</Badge>
-                  <span className="text-sm font-semibold">Full System Access</span>
-                </div>
-                <ul className="text-sm text-muted-foreground space-y-1 pl-4">
-                  <li>• Manage company hierarchy (enterprises, sites, buildings, floors, areas)</li>
-                  <li>• Create and manage asset classes and subclasses</li>
-                  <li>• Define and assign services</li>
-                  <li>• Create, edit, and delete assets</li>
-                  <li>• Generate QR codes</li>
-                  <li>• Assign user roles and permissions</li>
-                  <li>• Access all system features</li>
-                </ul>
-              </div>
-
-              <div className="p-4 bg-muted rounded-lg">
-                <div className="flex items-center gap-2 mb-2">
-                  <Badge variant="secondary">Configurator</Badge>
-                  <span className="text-sm font-semibold">Asset Management Access</span>
-                </div>
-                <ul className="text-sm text-muted-foreground space-y-1 pl-4">
-                  <li>• Create and manage assets on-site</li>
-                  <li>• Generate and print QR codes</li>
-                  <li>• Assign assets to locations</li>
-                  <li>• View company hierarchy</li>
-                  <li>• Add custom services to assets</li>
-                  <li>• Cannot modify asset classes or system configuration</li>
-                </ul>
-              </div>
-
-              <div className="p-4 bg-muted rounded-lg">
-                <div className="flex items-center gap-2 mb-2">
-                  <Badge variant="outline">Viewer</Badge>
-                  <span className="text-sm font-semibold">Read-Only Access</span>
-                </div>
-                <ul className="text-sm text-muted-foreground space-y-1 pl-4">
-                  <li>• Scan QR codes to view asset information</li>
-                  <li>• Access asset details and location</li>
-                  <li>• View available services for assets</li>
-                  <li>• Cannot create or modify any data</li>
-                  <li>• Ideal for end-users and customers</li>
-                </ul>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
         <Card className="shadow-card">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle>Assigning Roles</CardTitle>
-                <CardDescription>How to manage user permissions</CardDescription>
-              </div>
-              <Users className="h-10 w-10 text-primary" />
-            </div>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>User Roles</CardTitle>
+            <Dialog open={openDialog} onOpenChange={setOpenDialog}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Assign Role
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Assign User Role</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="user_id">User ID</Label>
+                    <Input
+                      id="user_id"
+                      value={formData.user_id || ''}
+                      onChange={(e) => setFormData({ ...formData, user_id: e.target.value })}
+                      placeholder="UUID of the user"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="role">Role</Label>
+                    <Select
+                      value={formData.role || ''}
+                      onValueChange={(value) => setFormData({ ...formData, role: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select role" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="admin">Admin</SelectItem>
+                        <SelectItem value="configurator">Configurator</SelectItem>
+                        <SelectItem value="viewer">Viewer</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button onClick={() => createUserRole.mutate(formData)} className="w-full">
+                    Assign Role
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-3">
-              <div className="flex items-start gap-3">
-                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-semibold flex-shrink-0">
-                  1
-                </div>
-                <div>
-                  <h3 className="font-semibold mb-1">User Registration</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Users create their own accounts through the signup page
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-semibold flex-shrink-0">
-                  2
-                </div>
-                <div>
-                  <h3 className="font-semibold mb-1">Role Assignment</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Admins assign appropriate roles based on user responsibilities
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-semibold flex-shrink-0">
-                  3
-                </div>
-                <div>
-                  <h3 className="font-semibold mb-1">Access Granted</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Users gain access to features based on their assigned role(s)
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 p-3 bg-accent/10 border border-accent rounded-lg">
-              <p className="text-sm">
-                <strong>Note:</strong> Users can have multiple roles. For example, a user could be both
-                a Configurator and a Viewer, giving them asset management capabilities plus viewing access.
-              </p>
-            </div>
+          <CardContent>
+            <DataTable
+              data={userRoles}
+              columns={[
+                { key: 'user_id', label: 'User ID' },
+                { key: 'role', label: 'Role' },
+                { 
+                  key: 'created_at', 
+                  label: 'Assigned Date',
+                  render: (item) => new Date(item.created_at).toLocaleDateString()
+                },
+              ]}
+              searchKeys={['user_id', 'role']}
+              onDelete={(item) => deleteUserRole.mutate(item.id)}
+            />
           </CardContent>
         </Card>
       </main>

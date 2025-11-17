@@ -29,8 +29,8 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/scan" element={<ProtectedRoute><ScanAsset /></ProtectedRoute>} />
-            <Route path="/hierarchy" element={<ProtectedRoute requireRole="configurator"><HierarchyManagement /></ProtectedRoute>} />
-            <Route path="/assets" element={<ProtectedRoute requireRole="configurator"><AssetsManagement /></ProtectedRoute>} />
+            <Route path="/hierarchy" element={<ProtectedRoute><HierarchyManagement /></ProtectedRoute>} />
+            <Route path="/assets" element={<ProtectedRoute><AssetsManagement /></ProtectedRoute>} />
             <Route path="/asset-classes" element={<ProtectedRoute requireRole="admin"><AssetClassesManagement /></ProtectedRoute>} />
             <Route path="/services" element={<ProtectedRoute requireRole="admin"><ServicesManagement /></ProtectedRoute>} />
             <Route path="/users" element={<ProtectedRoute requireRole="admin"><UsersManagement /></ProtectedRoute>} />
