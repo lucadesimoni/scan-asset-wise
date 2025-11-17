@@ -6,11 +6,9 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Auth from "./pages/Auth";
-import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
 import AssetView from "./pages/AssetView";
 import ScanAsset from "./pages/ScanAsset";
-import BrowseAssets from "./pages/BrowseAssets";
 import HierarchyManagement from "./pages/HierarchyManagement";
 import AssetsManagement from "./pages/AssetsManagement";
 import AssetClassesManagement from "./pages/AssetClassesManagement";
@@ -29,10 +27,8 @@ const App = () => (
         <AuthProvider>
           <Routes>
             <Route path="/auth" element={<Auth />} />
-            <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
-            <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+            <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/scan" element={<ProtectedRoute><ScanAsset /></ProtectedRoute>} />
-            <Route path="/browse" element={<ProtectedRoute><BrowseAssets /></ProtectedRoute>} />
             <Route path="/hierarchy" element={<ProtectedRoute><HierarchyManagement /></ProtectedRoute>} />
             <Route path="/assets" element={<ProtectedRoute><AssetsManagement /></ProtectedRoute>} />
             <Route path="/asset-classes" element={<ProtectedRoute requireRole="admin"><AssetClassesManagement /></ProtectedRoute>} />

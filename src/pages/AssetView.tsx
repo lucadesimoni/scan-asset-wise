@@ -267,20 +267,20 @@ const AssetView = () => {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-3 grid-cols-1 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2">
                 {services.map((service, index) => (
                   <Button
                     key={index}
                     variant="outline"
-                    className="justify-start h-auto py-3 px-3 text-left"
+                    className="justify-start h-auto py-4"
                     onClick={() => window.open(service.url, '_blank')}
                   >
-                    <div className="flex items-start gap-2 w-full min-w-0">
-                      <ExternalLink className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                      <div className="flex-1 min-w-0">
-                        <div className="font-semibold text-sm truncate">{service.name}</div>
+                    <div className="flex items-center gap-3 w-full">
+                      <ExternalLink className="h-5 w-5 text-primary flex-shrink-0" />
+                      <div className="text-left flex-1">
+                        <div className="font-semibold">{service.name}</div>
                         {service.description && (
-                          <div className="text-xs text-muted-foreground line-clamp-2">{service.description}</div>
+                          <div className="text-xs text-muted-foreground">{service.description}</div>
                         )}
                       </div>
                     </div>
