@@ -97,9 +97,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
-    setRoles([]);
-    navigate('/auth');
+    try {
+      await supabase.auth.signOut();
+    } catch (error) {
+      // Ignore sign out errors - session might already be expired
+      console.error('Sign out error:', error);
+    } finally {
+      // Always clear state and redirect, even if sign out fails
+      setUser(null);
+      setSession(null);
+      setRoles([]);
+      navigate('/auth');
+    }
   };
 
   const hasRole = (role: UserRole) => roles.includes(role);
