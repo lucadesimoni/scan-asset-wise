@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,12 +22,16 @@ const Auth = () => {
   const { signIn, signUp, user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [searchParams] = useSearchParams();
+  const returnTo = searchParams.get('returnTo');
 
   // Redirect if already logged in
-  if (user) {
-    navigate('/');
-    return null;
-  }
+  useEffect(() => {
+    if (user) {
+      const destination = returnTo ? decodeURIComponent(returnTo) : '/';
+      navigate(destination);
+    }
+  }, [user, returnTo, navigate]);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,7 +57,8 @@ const Auth = () => {
           });
         }
       } else {
-        navigate('/');
+        const destination = returnTo ? decodeURIComponent(returnTo) : '/';
+        navigate(destination);
       }
     } catch (error) {
       if (error instanceof z.ZodError) {

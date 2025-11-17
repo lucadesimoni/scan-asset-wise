@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -39,16 +40,27 @@ interface Service {
 const AssetView = () => {
   const { uid } = useParams<{ uid: string }>();
   const navigate = useNavigate();
+  const routerLocation = useLocation();
   const { toast } = useToast();
+  const { user, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
   const [asset, setAsset] = useState<Asset | null>(null);
   const [services, setServices] = useState<Service[]>([]);
 
+  // Check authentication - redirect to login if not authenticated
   useEffect(() => {
-    if (uid) {
+    if (!authLoading && !user) {
+      // Save the current path to redirect back after login
+      const returnUrl = encodeURIComponent(routerLocation.pathname);
+      navigate(`/auth?returnTo=${returnUrl}`);
+    }
+  }, [user, authLoading, navigate, routerLocation.pathname]);
+
+  useEffect(() => {
+    if (uid && user) {
       fetchAsset();
     }
-  }, [uid]);
+  }, [uid, user]);
 
   const fetchAsset = async () => {
     try {
@@ -147,12 +159,16 @@ const AssetView = () => {
     }
   };
 
-  if (loading) {
+  if (authLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-subtle">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
+  }
+
+  if (!user) {
+    return null; // Will redirect in useEffect
   }
 
   if (!asset) {
