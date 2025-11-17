@@ -3,7 +3,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Plus, Download } from 'lucide-react';
+import { ArrowLeft, Plus, Download, Eye } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DataTable } from '@/components/DataTable';
 import { AssetEditDialog } from '@/components/AssetEditDialog';
 import { supabase } from '@/integrations/supabase/client';
@@ -21,6 +22,10 @@ const AssetsManagement = () => {
   const [openDialog, setOpenDialog] = useState(false);
   const [editingAsset, setEditingAsset] = useState<any>(null);
   const [selectedAssets, setSelectedAssets] = useState<any[]>([]);
+  const [viewingQRCode, setViewingQRCode] = useState<{ open: boolean; asset: any | null }>({ 
+    open: false, 
+    asset: null 
+  });
 
   if (!hasRole('admin') && !hasRole('configurator')) {
     navigate('/');
@@ -158,13 +163,22 @@ const AssetsManagement = () => {
       });
       return;
     }
-    const link = document.createElement('a');
-    link.href = qrCodeData;
-    link.download = `${assetName.replace(/\s+/g, '-')}-QR.png`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast({ title: 'QR Code downloaded' });
+    
+    try {
+      const link = document.createElement('a');
+      link.href = qrCodeData;
+      link.download = `${assetName.replace(/[^a-zA-Z0-9]/g, '-')}-QR.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      toast({ title: 'QR Code downloaded successfully' });
+    } catch (error) {
+      toast({ 
+        title: 'Download failed',
+        description: 'Failed to download QR code. Please try again.',
+        variant: 'destructive'
+      });
+    }
   };
 
   const downloadMultipleQRCodes = () => {
@@ -243,14 +257,24 @@ const AssetsManagement = () => {
               }
               actions={(item) => (
                 item.qr_code_data && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => downloadQRCode(item.qr_code_data, item.name)}
-                    title="Download QR Code"
-                  >
-                    <Download className="h-4 w-4" />
-                  </Button>
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setViewingQRCode({ open: true, asset: item })}
+                      title="View QR Code"
+                    >
+                      <Eye className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => downloadQRCode(item.qr_code_data, item.name)}
+                      title="Download QR Code"
+                    >
+                      <Download className="h-4 w-4" />
+                    </Button>
+                  </div>
                 )
               )}
             />
@@ -266,6 +290,37 @@ const AssetsManagement = () => {
           areas={areas}
           onSave={handleSaveAsset}
         />
+
+        <Dialog open={viewingQRCode.open} onOpenChange={(open) => setViewingQRCode({ open, asset: null })}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>QR Code - {viewingQRCode.asset?.name}</DialogTitle>
+            </DialogHeader>
+            <div className="flex flex-col items-center gap-4 py-4">
+              {viewingQRCode.asset?.qr_code_data && (
+                <>
+                  <img 
+                    src={viewingQRCode.asset.qr_code_data} 
+                    alt={`QR Code for ${viewingQRCode.asset.name}`}
+                    className="w-64 h-64 border-2 border-border rounded-lg"
+                  />
+                  <div className="flex flex-col gap-2 w-full">
+                    <p className="text-sm text-muted-foreground text-center">
+                      UID: <span className="font-mono font-semibold text-foreground">{viewingQRCode.asset.uid}</span>
+                    </p>
+                    <Button 
+                      onClick={() => downloadQRCode(viewingQRCode.asset.qr_code_data, viewingQRCode.asset.name)}
+                      className="w-full"
+                    >
+                      <Download className="mr-2 h-4 w-4" />
+                      Download QR Code
+                    </Button>
+                  </div>
+                </>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );
