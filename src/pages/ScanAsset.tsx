@@ -29,6 +29,13 @@ const ScanAsset = () => {
       setScannerError(null);
       setIsScanning(true);
 
+      // Request camera permissions explicitly first
+      try {
+        await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      } catch (permError: any) {
+        throw new Error('Camera permission denied. Please allow camera access in your browser settings.');
+      }
+
       if (!scannerRef.current) {
         scannerRef.current = new Html5Qrcode("qr-reader");
       }
@@ -39,8 +46,20 @@ const ScanAsset = () => {
         aspectRatio: 1.0,
       };
 
+      // Get available cameras and use the first back camera or any camera
+      const devices = await Html5Qrcode.getCameras();
+      if (!devices || devices.length === 0) {
+        throw new Error('No camera found on this device.');
+      }
+
+      // Prefer back camera (environment facing)
+      const backCamera = devices.find(device => 
+        device.label.toLowerCase().includes('back') || 
+        device.label.toLowerCase().includes('rear')
+      ) || devices[0];
+
       await scannerRef.current.start(
-        { facingMode: "environment" },
+        backCamera.id,
         config,
         (decodedText) => {
           handleScanSuccess(decodedText);
