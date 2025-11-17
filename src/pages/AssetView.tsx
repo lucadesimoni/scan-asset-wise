@@ -191,18 +191,18 @@ const AssetView = () => {
   const site = location?.floors?.buildings?.sites;
 
   return (
-    <div className="min-h-screen bg-gradient-subtle p-4">
-      <div className="container mx-auto max-w-4xl">
+    <div className="min-h-screen bg-gradient-subtle">
+      <div className="w-full">
         <Button
           variant="outline"
           onClick={() => navigate(-1)}
-          className="mb-6"
+          className="m-4"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back
         </Button>
 
-        <Card className="shadow-elevated mb-6">
+        <Card className="shadow-elevated rounded-none border-x-0 mb-0">
           <CardHeader>
             <div className="flex items-start justify-between">
               <div className="flex-1">
@@ -259,7 +259,7 @@ const AssetView = () => {
         </Card>
 
         {services.length > 0 && (
-          <Card className="shadow-elevated">
+          <Card className="shadow-elevated rounded-none border-x-0">
             <CardHeader>
               <CardTitle>Available Services</CardTitle>
               <CardDescription>
@@ -267,20 +267,22 @@ const AssetView = () => {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 md:grid-cols-2">
                 {services.map((service, index) => (
                   <Button
                     key={index}
                     variant="outline"
-                    className="justify-start h-auto py-4"
+                    className="justify-start h-auto py-3 px-4"
                     onClick={() => window.open(service.url, '_blank')}
                   >
-                    <div className="flex items-center gap-3 w-full">
-                      <ExternalLink className="h-5 w-5 text-primary flex-shrink-0" />
-                      <div className="text-left flex-1">
-                        <div className="font-semibold">{service.name}</div>
+                    <div className="flex items-start gap-3 w-full text-left">
+                      <ExternalLink className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+                      <div className="flex-1 min-w-0">
+                        <div className="font-semibold text-sm">{service.name}</div>
                         {service.description && (
-                          <div className="text-xs text-muted-foreground">{service.description}</div>
+                          <div className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
+                            {service.description}
+                          </div>
                         )}
                       </div>
                     </div>
