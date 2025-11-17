@@ -10,6 +10,7 @@ import Dashboard from "./pages/Dashboard";
 import AssetView from "./pages/AssetView";
 import ScanAsset from "./pages/ScanAsset";
 import AreaAssets from "./pages/AreaAssets";
+import SearchAssetsByArea from "./pages/SearchAssetsByArea";
 import HierarchyManagement from "./pages/HierarchyManagement";
 import AssetsManagement from "./pages/AssetsManagement";
 import AssetClassesManagement from "./pages/AssetClassesManagement";
@@ -30,6 +31,7 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/scan" element={<ProtectedRoute><ScanAsset /></ProtectedRoute>} />
+            <Route path="/search-by-area" element={<ProtectedRoute><SearchAssetsByArea /></ProtectedRoute>} />
             <Route path="/area/:areaId/assets" element={<ProtectedRoute><AreaAssets /></ProtectedRoute>} />
             <Route path="/hierarchy" element={<ProtectedRoute><HierarchyManagement /></ProtectedRoute>} />
             <Route path="/assets" element={<ProtectedRoute><AssetsManagement /></ProtectedRoute>} />
