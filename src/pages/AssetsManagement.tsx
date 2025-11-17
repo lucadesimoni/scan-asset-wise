@@ -110,8 +110,28 @@ const AssetsManagement = () => {
   const updateAsset = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
       const validated = assetSchema.parse(data) as { name: string; asset_class_id: string; description?: string | null; asset_subclass_id?: string | null; area_id?: string | null };
-      const { error } = await supabase.from('assets').update(validated).eq('id', id);
-      if (error) throw error;
+      
+      // Get the current asset to retrieve its UID
+      const { data: currentAsset } = await supabase
+        .from('assets')
+        .select('uid')
+        .eq('id', id)
+        .single();
+      
+      if (currentAsset) {
+        // Regenerate QR code with current data
+        const url = generateAssetUrl(currentAsset.uid);
+        const qrCode = await generateQRCode(url);
+        
+        const { error } = await supabase.from('assets').update({
+          ...validated,
+          qr_code_data: qrCode
+        }).eq('id', id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('assets').update(validated).eq('id', id);
+        if (error) throw error;
+      }
     },
     onError: (error: any) => {
       if (error instanceof z.ZodError) {
@@ -199,6 +219,44 @@ const AssetsManagement = () => {
     setSelectedAssets([]);
   };
 
+  const regenerateQRCodes = useMutation({
+    mutationFn: async (assets: any[]) => {
+      const updates = assets.map(async (asset) => {
+        const url = generateAssetUrl(asset.uid);
+        const qrCode = await generateQRCode(url);
+        
+        const { error } = await supabase
+          .from('assets')
+          .update({ qr_code_data: qrCode })
+          .eq('id', asset.id);
+        
+        if (error) throw error;
+      });
+      
+      await Promise.all(updates);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['assets'] });
+      toast({ 
+        title: 'QR codes regenerated successfully',
+        description: `Updated ${selectedAssets.length} asset(s)`
+      });
+      setSelectedAssets([]);
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: 'Error regenerating QR codes', 
+        description: error.message,
+        variant: 'destructive' 
+      });
+    },
+  });
+
+  const handleRegenerateQRCodes = () => {
+    if (selectedAssets.length === 0) return;
+    regenerateQRCodes.mutate(selectedAssets);
+  };
+
   return (
     <div className="min-h-screen bg-gradient-subtle">
       <header className="bg-card border-b border-border shadow-card">
@@ -250,10 +308,21 @@ const AssetsManagement = () => {
               selectedItems={selectedAssets}
               onSelectionChange={setSelectedAssets}
               bulkActions={
-                <Button onClick={downloadMultipleQRCodes} size="sm">
-                  <Download className="mr-2 h-4 w-4" />
-                  Download Selected QR Codes
-                </Button>
+                <div className="flex gap-2">
+                  <Button 
+                    onClick={handleRegenerateQRCodes} 
+                    size="sm"
+                    variant="outline"
+                    disabled={regenerateQRCodes.isPending}
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    {regenerateQRCodes.isPending ? 'Regenerating...' : 'Regenerate QR Codes'}
+                  </Button>
+                  <Button onClick={downloadMultipleQRCodes} size="sm">
+                    <Download className="mr-2 h-4 w-4" />
+                    Download Selected QR Codes
+                  </Button>
+                </div>
               }
               actions={(item) => (
                 item.qr_code_data && (
