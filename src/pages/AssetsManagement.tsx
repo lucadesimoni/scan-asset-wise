@@ -3,13 +3,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Plus, Download } from 'lucide-react';
 import { DataTable } from '@/components/DataTable';
+import { AssetEditDialog } from '@/components/AssetEditDialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -21,7 +17,7 @@ const AssetsManagement = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [openDialog, setOpenDialog] = useState(false);
-  const [formData, setFormData] = useState<any>({});
+  const [editingAsset, setEditingAsset] = useState<any>(null);
   const [selectedAssets, setSelectedAssets] = useState<any[]>([]);
 
   if (!hasRole('admin') && !hasRole('configurator')) {
@@ -45,6 +41,15 @@ const AssetsManagement = () => {
     queryKey: ['asset-classes'],
     queryFn: async () => {
       const { data, error } = await supabase.from('asset_classes').select('*');
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: assetSubclasses = [] } = useQuery({
+    queryKey: ['asset-subclasses'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('asset_subclasses').select('*');
       if (error) throw error;
       return data;
     },
@@ -76,7 +81,18 @@ const AssetsManagement = () => {
       queryClient.invalidateQueries({ queryKey: ['assets'] });
       toast({ title: 'Asset created successfully' });
       setOpenDialog(false);
-      setFormData({});
+    },
+  });
+
+  const updateAsset = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const { error } = await supabase.from('assets').update(data).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['assets'] });
+      toast({ title: 'Asset updated successfully' });
+      setEditingAsset(null);
     },
   });
 
@@ -91,13 +107,30 @@ const AssetsManagement = () => {
     },
   });
 
+  const handleSaveAsset = (data: any) => {
+    if (editingAsset) {
+      updateAsset.mutate({ id: editingAsset.id, data });
+    } else {
+      createAsset.mutate(data);
+    }
+  };
+
   const downloadQRCode = (qrCodeData: string, assetName: string) => {
+    if (!qrCodeData) {
+      toast({ 
+        title: 'QR Code not available',
+        description: 'This asset does not have a QR code generated yet.',
+        variant: 'destructive'
+      });
+      return;
+    }
     const link = document.createElement('a');
     link.href = qrCodeData;
     link.download = `${assetName.replace(/\s+/g, '-')}-QR.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    toast({ title: 'QR Code downloaded' });
   };
 
   const downloadMultipleQRCodes = () => {
@@ -140,76 +173,10 @@ const AssetsManagement = () => {
         <Card className="shadow-card">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Assets</CardTitle>
-            <Dialog open={openDialog} onOpenChange={setOpenDialog}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Create Asset
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Create New Asset</DialogTitle>
-                </DialogHeader>
-                <div className="space-y-4 py-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Name</Label>
-                    <Input
-                      id="name"
-                      value={formData.name || ''}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="description">Description</Label>
-                    <Textarea
-                      id="description"
-                      value={formData.description || ''}
-                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="asset_class_id">Asset Class</Label>
-                    <Select
-                      value={formData.asset_class_id || ''}
-                      onValueChange={(value) => setFormData({ ...formData, asset_class_id: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select asset class" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {assetClasses.map((ac) => (
-                          <SelectItem key={ac.id} value={ac.id}>
-                            {ac.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="area_id">Area (Optional)</Label>
-                    <Select
-                      value={formData.area_id || ''}
-                      onValueChange={(value) => setFormData({ ...formData, area_id: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select area" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {areas.map((area) => (
-                          <SelectItem key={area.id} value={area.id}>
-                            {area.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <Button onClick={() => createAsset.mutate(formData)} className="w-full">
-                    Create Asset
-                  </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
+            <Button onClick={() => { setEditingAsset(null); setOpenDialog(true); }}>
+              <Plus className="mr-2 h-4 w-4" />
+              Create Asset
+            </Button>
           </CardHeader>
           <CardContent>
             <DataTable
@@ -229,6 +196,7 @@ const AssetsManagement = () => {
                 },
               ]}
               searchKeys={['name', 'uid']}
+              onEdit={(item) => { setEditingAsset(item); setOpenDialog(true); }}
               onDelete={(item) => deleteAsset.mutate(item.id)}
               selectable={true}
               selectedItems={selectedAssets}
@@ -254,6 +222,16 @@ const AssetsManagement = () => {
             />
           </CardContent>
         </Card>
+
+        <AssetEditDialog
+          open={openDialog}
+          onOpenChange={setOpenDialog}
+          asset={editingAsset}
+          assetClasses={assetClasses}
+          assetSubclasses={assetSubclasses}
+          areas={areas}
+          onSave={handleSaveAsset}
+        />
       </main>
     </div>
   );

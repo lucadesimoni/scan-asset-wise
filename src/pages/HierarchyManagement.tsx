@@ -7,6 +7,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { DataTable } from '@/components/DataTable';
 import { supabase } from '@/integrations/supabase/client';
@@ -18,7 +20,7 @@ const HierarchyManagement = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [openDialog, setOpenDialog] = useState(false);
+  const [openDialog, setOpenDialog] = useState<string | null>(null);
   const [formData, setFormData] = useState<any>({});
 
   if (!hasRole('admin') && !hasRole('configurator')) {
@@ -26,6 +28,7 @@ const HierarchyManagement = () => {
     return null;
   }
 
+  // Fetch all hierarchy data
   const { data: enterprises = [] } = useQuery({
     queryKey: ['enterprises'],
     queryFn: async () => {
@@ -35,6 +38,55 @@ const HierarchyManagement = () => {
     },
   });
 
+  const { data: sites = [] } = useQuery({
+    queryKey: ['sites'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('sites')
+        .select('*, enterprises(name)')
+        .order('name');
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: buildings = [] } = useQuery({
+    queryKey: ['buildings'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('buildings')
+        .select('*, sites(name)')
+        .order('name');
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: floors = [] } = useQuery({
+    queryKey: ['floors'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('floors')
+        .select('*, buildings(name)')
+        .order('level');
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: areas = [] } = useQuery({
+    queryKey: ['areas'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('areas')
+        .select('*, floors(name)')
+        .order('name');
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  // Create mutations for each level
   const createEnterprise = useMutation({
     mutationFn: async (data: any) => {
       const { error } = await supabase.from('enterprises').insert(data);
@@ -43,11 +95,64 @@ const HierarchyManagement = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['enterprises'] });
       toast({ title: 'Enterprise created successfully' });
-      setOpenDialog(false);
+      setOpenDialog(null);
       setFormData({});
     },
   });
 
+  const createSite = useMutation({
+    mutationFn: async (data: any) => {
+      const { error } = await supabase.from('sites').insert(data);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sites'] });
+      toast({ title: 'Site created successfully' });
+      setOpenDialog(null);
+      setFormData({});
+    },
+  });
+
+  const createBuilding = useMutation({
+    mutationFn: async (data: any) => {
+      const { error } = await supabase.from('buildings').insert(data);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['buildings'] });
+      toast({ title: 'Building created successfully' });
+      setOpenDialog(null);
+      setFormData({});
+    },
+  });
+
+  const createFloor = useMutation({
+    mutationFn: async (data: any) => {
+      const { error } = await supabase.from('floors').insert(data);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['floors'] });
+      toast({ title: 'Floor created successfully' });
+      setOpenDialog(null);
+      setFormData({});
+    },
+  });
+
+  const createArea = useMutation({
+    mutationFn: async (data: any) => {
+      const { error } = await supabase.from('areas').insert(data);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['areas'] });
+      toast({ title: 'Area created successfully' });
+      setOpenDialog(null);
+      setFormData({});
+    },
+  });
+
+  // Delete mutations
   const deleteEnterprise = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from('enterprises').delete().eq('id', id);
@@ -58,6 +163,70 @@ const HierarchyManagement = () => {
       toast({ title: 'Enterprise deleted successfully' });
     },
   });
+
+  const deleteSite = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('sites').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sites'] });
+      toast({ title: 'Site deleted successfully' });
+    },
+  });
+
+  const deleteBuilding = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('buildings').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['buildings'] });
+      toast({ title: 'Building deleted successfully' });
+    },
+  });
+
+  const deleteFloor = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('floors').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['floors'] });
+      toast({ title: 'Floor deleted successfully' });
+    },
+  });
+
+  const deleteArea = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('areas').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['areas'] });
+      toast({ title: 'Area deleted successfully' });
+    },
+  });
+
+  const handleSubmit = (type: string) => {
+    switch (type) {
+      case 'enterprise':
+        createEnterprise.mutate(formData);
+        break;
+      case 'site':
+        createSite.mutate(formData);
+        break;
+      case 'building':
+        createBuilding.mutate(formData);
+        break;
+      case 'floor':
+        createFloor.mutate(formData);
+        break;
+      case 'area':
+        createArea.mutate(formData);
+        break;
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-subtle">
@@ -74,69 +243,409 @@ const HierarchyManagement = () => {
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground mb-2">Company Hierarchy</h1>
           <p className="text-muted-foreground">
-            Manage your organizational structure
+            Manage your organizational structure from enterprises to areas
           </p>
         </div>
 
-        <Card className="shadow-card">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Enterprises</CardTitle>
-            <Dialog open={openDialog} onOpenChange={setOpenDialog}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Create Enterprise
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Create New Enterprise</DialogTitle>
-                </DialogHeader>
-                <div className="space-y-4 py-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Name</Label>
-                    <Input
-                      id="name"
-                      value={formData.name || ''}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="code">Code</Label>
-                    <Input
-                      id="code"
-                      value={formData.code || ''}
-                      onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="description">Description</Label>
-                    <Textarea
-                      id="description"
-                      value={formData.description || ''}
-                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    />
-                  </div>
-                  <Button onClick={() => createEnterprise.mutate(formData)} className="w-full">
-                    Create
-                  </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
-          </CardHeader>
-          <CardContent>
-            <DataTable
-              data={enterprises}
-              columns={[
-                { key: 'code', label: 'Code' },
-                { key: 'name', label: 'Name' },
-                { key: 'description', label: 'Description' },
-              ]}
-              searchKeys={['name', 'code']}
-              onDelete={(item) => deleteEnterprise.mutate(item.id)}
-            />
-          </CardContent>
-        </Card>
+        <Tabs defaultValue="enterprises" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="enterprises">Enterprises</TabsTrigger>
+            <TabsTrigger value="sites">Sites</TabsTrigger>
+            <TabsTrigger value="buildings">Buildings</TabsTrigger>
+            <TabsTrigger value="floors">Floors</TabsTrigger>
+            <TabsTrigger value="areas">Areas</TabsTrigger>
+          </TabsList>
+
+          {/* Enterprises Tab */}
+          <TabsContent value="enterprises">
+            <Card className="shadow-card">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Enterprises</CardTitle>
+                <Dialog open={openDialog === 'enterprise'} onOpenChange={(open) => setOpenDialog(open ? 'enterprise' : null)}>
+                  <DialogTrigger asChild>
+                    <Button>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Create Enterprise
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Create New Enterprise</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="name">Name</Label>
+                        <Input
+                          id="name"
+                          value={formData.name || ''}
+                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="code">Code</Label>
+                        <Input
+                          id="code"
+                          value={formData.code || ''}
+                          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="description">Description</Label>
+                        <Textarea
+                          id="description"
+                          value={formData.description || ''}
+                          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                        />
+                      </div>
+                      <Button onClick={() => handleSubmit('enterprise')} className="w-full">
+                        Create
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </CardHeader>
+              <CardContent>
+                <DataTable
+                  data={enterprises}
+                  columns={[
+                    { key: 'code', label: 'Code' },
+                    { key: 'name', label: 'Name' },
+                    { key: 'description', label: 'Description' },
+                  ]}
+                  searchKeys={['name', 'code']}
+                  onDelete={(item) => deleteEnterprise.mutate(item.id)}
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Sites Tab */}
+          <TabsContent value="sites">
+            <Card className="shadow-card">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Sites</CardTitle>
+                <Dialog open={openDialog === 'site'} onOpenChange={(open) => setOpenDialog(open ? 'site' : null)}>
+                  <DialogTrigger asChild>
+                    <Button>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Create Site
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Create New Site</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="enterprise_id">Enterprise</Label>
+                        <Select
+                          value={formData.enterprise_id || ''}
+                          onValueChange={(value) => setFormData({ ...formData, enterprise_id: value })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select enterprise" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {enterprises.map((ent) => (
+                              <SelectItem key={ent.id} value={ent.id}>
+                                {ent.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="name">Name</Label>
+                        <Input
+                          id="name"
+                          value={formData.name || ''}
+                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="code">Code</Label>
+                        <Input
+                          id="code"
+                          value={formData.code || ''}
+                          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="address">Address</Label>
+                        <Textarea
+                          id="address"
+                          value={formData.address || ''}
+                          onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                        />
+                      </div>
+                      <Button onClick={() => handleSubmit('site')} className="w-full">
+                        Create
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </CardHeader>
+              <CardContent>
+                <DataTable
+                  data={sites}
+                  columns={[
+                    { key: 'code', label: 'Code' },
+                    { key: 'name', label: 'Name' },
+                    { 
+                      key: 'enterprises', 
+                      label: 'Enterprise',
+                      render: (item) => item.enterprises?.name || '-'
+                    },
+                    { key: 'address', label: 'Address' },
+                  ]}
+                  searchKeys={['name', 'code']}
+                  onDelete={(item) => deleteSite.mutate(item.id)}
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Buildings Tab */}
+          <TabsContent value="buildings">
+            <Card className="shadow-card">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Buildings</CardTitle>
+                <Dialog open={openDialog === 'building'} onOpenChange={(open) => setOpenDialog(open ? 'building' : null)}>
+                  <DialogTrigger asChild>
+                    <Button>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Create Building
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Create New Building</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="site_id">Site</Label>
+                        <Select
+                          value={formData.site_id || ''}
+                          onValueChange={(value) => setFormData({ ...formData, site_id: value })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select site" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {sites.map((site) => (
+                              <SelectItem key={site.id} value={site.id}>
+                                {site.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="name">Name</Label>
+                        <Input
+                          id="name"
+                          value={formData.name || ''}
+                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="code">Code</Label>
+                        <Input
+                          id="code"
+                          value={formData.code || ''}
+                          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                        />
+                      </div>
+                      <Button onClick={() => handleSubmit('building')} className="w-full">
+                        Create
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </CardHeader>
+              <CardContent>
+                <DataTable
+                  data={buildings}
+                  columns={[
+                    { key: 'code', label: 'Code' },
+                    { key: 'name', label: 'Name' },
+                    { 
+                      key: 'sites', 
+                      label: 'Site',
+                      render: (item) => item.sites?.name || '-'
+                    },
+                  ]}
+                  searchKeys={['name', 'code']}
+                  onDelete={(item) => deleteBuilding.mutate(item.id)}
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Floors Tab */}
+          <TabsContent value="floors">
+            <Card className="shadow-card">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Floors</CardTitle>
+                <Dialog open={openDialog === 'floor'} onOpenChange={(open) => setOpenDialog(open ? 'floor' : null)}>
+                  <DialogTrigger asChild>
+                    <Button>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Create Floor
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Create New Floor</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="building_id">Building</Label>
+                        <Select
+                          value={formData.building_id || ''}
+                          onValueChange={(value) => setFormData({ ...formData, building_id: value })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select building" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {buildings.map((building) => (
+                              <SelectItem key={building.id} value={building.id}>
+                                {building.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="name">Name</Label>
+                        <Input
+                          id="name"
+                          value={formData.name || ''}
+                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="code">Code</Label>
+                        <Input
+                          id="code"
+                          value={formData.code || ''}
+                          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="level">Level</Label>
+                        <Input
+                          id="level"
+                          type="number"
+                          value={formData.level || ''}
+                          onChange={(e) => setFormData({ ...formData, level: parseInt(e.target.value) })}
+                        />
+                      </div>
+                      <Button onClick={() => handleSubmit('floor')} className="w-full">
+                        Create
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </CardHeader>
+              <CardContent>
+                <DataTable
+                  data={floors}
+                  columns={[
+                    { key: 'code', label: 'Code' },
+                    { key: 'name', label: 'Name' },
+                    { key: 'level', label: 'Level' },
+                    { 
+                      key: 'buildings', 
+                      label: 'Building',
+                      render: (item) => item.buildings?.name || '-'
+                    },
+                  ]}
+                  searchKeys={['name', 'code']}
+                  onDelete={(item) => deleteFloor.mutate(item.id)}
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Areas Tab */}
+          <TabsContent value="areas">
+            <Card className="shadow-card">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Areas</CardTitle>
+                <Dialog open={openDialog === 'area'} onOpenChange={(open) => setOpenDialog(open ? 'area' : null)}>
+                  <DialogTrigger asChild>
+                    <Button>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Create Area
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Create New Area</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="floor_id">Floor</Label>
+                        <Select
+                          value={formData.floor_id || ''}
+                          onValueChange={(value) => setFormData({ ...formData, floor_id: value })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select floor" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {floors.map((floor) => (
+                              <SelectItem key={floor.id} value={floor.id}>
+                                {floor.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="name">Name</Label>
+                        <Input
+                          id="name"
+                          value={formData.name || ''}
+                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="code">Code</Label>
+                        <Input
+                          id="code"
+                          value={formData.code || ''}
+                          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                        />
+                      </div>
+                      <Button onClick={() => handleSubmit('area')} className="w-full">
+                        Create
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </CardHeader>
+              <CardContent>
+                <DataTable
+                  data={areas}
+                  columns={[
+                    { key: 'code', label: 'Code' },
+                    { key: 'name', label: 'Name' },
+                    { 
+                      key: 'floors', 
+                      label: 'Floor',
+                      render: (item) => item.floors?.name || '-'
+                    },
+                  ]}
+                  searchKeys={['name', 'code']}
+                  onDelete={(item) => deleteArea.mutate(item.id)}
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );
