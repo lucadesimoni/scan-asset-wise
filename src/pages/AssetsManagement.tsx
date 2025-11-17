@@ -22,6 +22,7 @@ const AssetsManagement = () => {
   const queryClient = useQueryClient();
   const [openDialog, setOpenDialog] = useState(false);
   const [formData, setFormData] = useState<any>({});
+  const [selectedAssets, setSelectedAssets] = useState<any[]>([]);
 
   if (!hasRole('admin') && !hasRole('configurator')) {
     navigate('/');
@@ -97,6 +98,24 @@ const AssetsManagement = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  const downloadMultipleQRCodes = () => {
+    if (selectedAssets.length === 0) return;
+    
+    selectedAssets.forEach((asset, index) => {
+      if (asset.qr_code_data) {
+        setTimeout(() => {
+          downloadQRCode(asset.qr_code_data, asset.name);
+        }, index * 300); // Stagger downloads to avoid browser blocking
+      }
+    });
+    
+    toast({ 
+      title: `Downloading ${selectedAssets.length} QR codes`,
+      description: 'QR codes will be downloaded sequentially'
+    });
+    setSelectedAssets([]);
   };
 
   return (
@@ -211,12 +230,22 @@ const AssetsManagement = () => {
               ]}
               searchKeys={['name', 'uid']}
               onDelete={(item) => deleteAsset.mutate(item.id)}
+              selectable={true}
+              selectedItems={selectedAssets}
+              onSelectionChange={setSelectedAssets}
+              bulkActions={
+                <Button onClick={downloadMultipleQRCodes} size="sm">
+                  <Download className="mr-2 h-4 w-4" />
+                  Download Selected QR Codes
+                </Button>
+              }
               actions={(item) => (
                 item.qr_code_data && (
                   <Button
                     variant="ghost"
                     size="icon"
                     onClick={() => downloadQRCode(item.qr_code_data, item.name)}
+                    title="Download QR Code"
                   >
                     <Download className="h-4 w-4" />
                   </Button>
