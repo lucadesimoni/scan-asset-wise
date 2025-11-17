@@ -195,11 +195,11 @@ const AssetView = () => {
       <div className="w-full">
         <Button
           variant="outline"
-          onClick={() => navigate(-1)}
+          onClick={() => navigate('/')}
           className="m-4"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Back
+          Back to Dashboard
         </Button>
 
         <Card className="shadow-elevated rounded-none border-x-0 mb-0">
@@ -272,15 +272,15 @@ const AssetView = () => {
                   <Button
                     key={index}
                     variant="outline"
-                    className="justify-start h-auto py-3 px-4"
+                    className="justify-start h-auto py-3 px-4 whitespace-normal"
                     onClick={() => window.open(service.url, '_blank')}
                   >
                     <div className="flex items-start gap-3 w-full text-left">
                       <ExternalLink className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
                       <div className="flex-1 min-w-0">
-                        <div className="font-semibold text-sm">{service.name}</div>
+                        <div className="font-semibold text-sm break-words">{service.name}</div>
                         {service.description && (
-                          <div className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
+                          <div className="text-xs text-muted-foreground mt-0.5 break-words">
                             {service.description}
                           </div>
                         )}
