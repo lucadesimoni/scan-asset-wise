@@ -18,5 +18,5 @@ export const generateQRCode = async (text: string): Promise<string> => {
 };
 
 export const generateAssetUrl = (uid: string): string => {
-  return `${window.location.origin}/asset/${uid}`;
+  return `https://scan-asset-wise.lovable.app/asset/${uid}`;
 };
