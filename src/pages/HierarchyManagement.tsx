@@ -1,17 +1,63 @@
+import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Building, MapPin, Building2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { ArrowLeft, Plus } from 'lucide-react';
+import { DataTable } from '@/components/DataTable';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 const HierarchyManagement = () => {
   const { hasRole } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [openDialog, setOpenDialog] = useState(false);
+  const [formData, setFormData] = useState<any>({});
 
   if (!hasRole('admin') && !hasRole('configurator')) {
     navigate('/');
     return null;
   }
+
+  const { data: enterprises = [] } = useQuery({
+    queryKey: ['enterprises'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('enterprises').select('*').order('name');
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const createEnterprise = useMutation({
+    mutationFn: async (data: any) => {
+      const { error } = await supabase.from('enterprises').insert(data);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['enterprises'] });
+      toast({ title: 'Enterprise created successfully' });
+      setOpenDialog(false);
+      setFormData({});
+    },
+  });
+
+  const deleteEnterprise = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('enterprises').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['enterprises'] });
+      toast({ title: 'Enterprise deleted successfully' });
+    },
+  });
 
   return (
     <div className="min-h-screen bg-gradient-subtle">
@@ -28,83 +74,67 @@ const HierarchyManagement = () => {
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-foreground mb-2">Company Hierarchy</h1>
           <p className="text-muted-foreground">
-            Manage your organizational structure from enterprises down to specific areas
+            Manage your organizational structure
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <Card className="shadow-card">
-            <CardHeader>
-              <Building2 className="h-10 w-10 text-primary mb-2" />
-              <CardTitle>Enterprises</CardTitle>
-              <CardDescription>Manage top-level enterprise organizations</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button className="w-full">Manage Enterprises</Button>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-card">
-            <CardHeader>
-              <Building className="h-10 w-10 text-primary mb-2" />
-              <CardTitle>Sites & Buildings</CardTitle>
-              <CardDescription>Add and organize physical locations</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button className="w-full">Manage Sites</Button>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-card">
-            <CardHeader>
-              <MapPin className="h-10 w-10 text-primary mb-2" />
-              <CardTitle>Floors & Areas</CardTitle>
-              <CardDescription>Define detailed location breakdown</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button className="w-full">Manage Areas</Button>
-            </CardContent>
-          </Card>
-        </div>
-
-        <Card className="mt-8 shadow-card">
-          <CardHeader>
-            <CardTitle>Quick Start Guide</CardTitle>
+        <Card className="shadow-card">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Enterprises</CardTitle>
+            <Dialog open={openDialog} onOpenChange={setOpenDialog}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create Enterprise
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Create New Enterprise</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Name</Label>
+                    <Input
+                      id="name"
+                      value={formData.name || ''}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="code">Code</Label>
+                    <Input
+                      id="code"
+                      value={formData.code || ''}
+                      onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="description">Description</Label>
+                    <Textarea
+                      id="description"
+                      value={formData.description || ''}
+                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    />
+                  </div>
+                  <Button onClick={() => createEnterprise.mutate(formData)} className="w-full">
+                    Create
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-semibold flex-shrink-0">
-                1
-              </div>
-              <div>
-                <h3 className="font-semibold mb-1">Create Enterprise</h3>
-                <p className="text-sm text-muted-foreground">
-                  Start by creating your main enterprise or organization
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-semibold flex-shrink-0">
-                2
-              </div>
-              <div>
-                <h3 className="font-semibold mb-1">Add Sites & Buildings</h3>
-                <p className="text-sm text-muted-foreground">
-                  Define your physical locations with addresses and details
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-semibold flex-shrink-0">
-                3
-              </div>
-              <div>
-                <h3 className="font-semibold mb-1">Organize Floors & Areas</h3>
-                <p className="text-sm text-muted-foreground">
-                  Break down buildings into floors and specific areas for precise asset placement
-                </p>
-              </div>
-            </div>
+          <CardContent>
+            <DataTable
+              data={enterprises}
+              columns={[
+                { key: 'code', label: 'Code' },
+                { key: 'name', label: 'Name' },
+                { key: 'description', label: 'Description' },
+              ]}
+              searchKeys={['name', 'code']}
+              onDelete={(item) => deleteEnterprise.mutate(item.id)}
+            />
           </CardContent>
         </Card>
       </main>
