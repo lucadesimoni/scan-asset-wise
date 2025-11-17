@@ -56,7 +56,7 @@ const Dashboard = () => {
                 </CardHeader>
               </Card>
 
-              <Card className="shadow-card">
+              <Card className="shadow-card hover:shadow-elevated transition-shadow cursor-pointer" onClick={() => navigate('/search-by-area')}>
                 <CardHeader>
                   <Search className="h-10 w-10 text-accent mb-2" />
                   <CardTitle>Search by Area</CardTitle>
@@ -66,18 +66,6 @@ const Dashboard = () => {
                 </CardHeader>
               </Card>
             </div>
-
-            <Card className="shadow-card">
-              <CardHeader>
-                <CardTitle>Search Assets by Area</CardTitle>
-                <CardDescription>
-                  Enter an area name or code to find all assets in that location
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <AreaSearch />
-              </CardContent>
-            </Card>
           </div>
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
