@@ -398,9 +398,11 @@ const AssetClassesManagement = () => {
                     { key: 'code', label: 'Code', sortable: true },
                     { key: 'name', label: 'Name', sortable: true },
                     {
-                      key: 'asset_classes',
+                      key: 'asset_class_id',
                       label: 'Parent Class',
                       sortable: true,
+                      filterable: true,
+                      filterOptions: assetClasses.map(ac => ({ label: ac.name, value: ac.id })),
                       render: (item) => item.asset_classes?.name || '-',
                     },
                     { key: 'description', label: 'Description' },
