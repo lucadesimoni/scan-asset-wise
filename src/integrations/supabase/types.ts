@@ -216,6 +216,7 @@ export type Database = {
           code: string
           created_at: string | null
           id: string
+          key: string | null
           name: string
           site_id: string
           updated_at: string | null
@@ -224,6 +225,7 @@ export type Database = {
           code: string
           created_at?: string | null
           id?: string
+          key?: string | null
           name: string
           site_id: string
           updated_at?: string | null
@@ -232,6 +234,7 @@ export type Database = {
           code?: string
           created_at?: string | null
           id?: string
+          key?: string | null
           name?: string
           site_id?: string
           updated_at?: string | null
@@ -394,6 +397,7 @@ export type Database = {
           created_at: string | null
           enterprise_id: string
           id: string
+          key: string | null
           name: string
           updated_at: string | null
         }
@@ -403,6 +407,7 @@ export type Database = {
           created_at?: string | null
           enterprise_id: string
           id?: string
+          key?: string | null
           name: string
           updated_at?: string | null
         }
@@ -412,6 +417,7 @@ export type Database = {
           created_at?: string | null
           enterprise_id?: string
           id?: string
+          key?: string | null
           name?: string
           updated_at?: string | null
         }
