@@ -10,8 +10,11 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Pencil, Trash2, Search, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Pencil, Trash2, Search, ArrowUpDown, ArrowUp, ArrowDown, Filter, X } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
 
 interface Column<T> {
   key: keyof T | string;
@@ -81,11 +84,25 @@ export function DataTable<T extends { id: string }>({
   };
 
   const handleFilterChange = (columnKey: string, value: string) => {
-    setFilters(prev => ({
-      ...prev,
-      [columnKey]: value
-    }));
+    setFilters(prev => {
+      if (value === prev[columnKey]) {
+        // Toggle off if already selected
+        const newFilters = { ...prev };
+        delete newFilters[columnKey];
+        return newFilters;
+      }
+      return {
+        ...prev,
+        [columnKey]: value
+      };
+    });
   };
+
+  const clearFilters = () => {
+    setFilters({});
+  };
+
+  const activeFilterCount = Object.keys(filters).filter(key => filters[key]).length;
 
   let processedData = data.filter((item) => {
     // Apply search filter
@@ -139,7 +156,7 @@ export function DataTable<T extends { id: string }>({
   return (
     <div className="space-y-4">
       <div className="space-y-4">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
           {searchKeys && (
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -151,6 +168,67 @@ export function DataTable<T extends { id: string }>({
               />
             </div>
           )}
+          
+          {columns.some(col => col.filterable) && (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="icon" className="relative">
+                  <Filter className="h-4 w-4" />
+                  {activeFilterCount > 0 && (
+                    <Badge 
+                      variant="destructive" 
+                      className="absolute -top-2 -right-2 h-5 w-5 p-0 flex items-center justify-center text-xs"
+                    >
+                      {activeFilterCount}
+                    </Badge>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80" align="end">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-medium">Filters</h4>
+                    {activeFilterCount > 0 && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={clearFilters}
+                        className="h-8 px-2"
+                      >
+                        Clear all
+                      </Button>
+                    )}
+                  </div>
+                  <Separator />
+                  <div className="space-y-4 max-h-[400px] overflow-y-auto">
+                    {columns.filter(col => col.filterable).map((column) => (
+                      <div key={String(column.key)} className="space-y-2">
+                        <Label className="text-sm font-medium">{column.label}</Label>
+                        <div className="space-y-2">
+                          {column.filterOptions?.map((option) => (
+                            <div key={option.value} className="flex items-center space-x-2">
+                              <Checkbox
+                                id={`${String(column.key)}-${option.value}`}
+                                checked={filters[String(column.key)] === option.value}
+                                onCheckedChange={() => handleFilterChange(String(column.key), option.value)}
+                              />
+                              <label
+                                htmlFor={`${String(column.key)}-${option.value}`}
+                                className="text-sm cursor-pointer flex-1"
+                              >
+                                {option.label}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+          )}
+          
           {selectable && selectedItems.length > 0 && bulkActions && (
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">
@@ -161,27 +239,22 @@ export function DataTable<T extends { id: string }>({
           )}
         </div>
         
-        {columns.some(col => col.filterable) && (
+        {activeFilterCount > 0 && (
           <div className="flex gap-2 flex-wrap">
-            {columns.filter(col => col.filterable).map((column) => (
-              <Select
-                key={String(column.key)}
-                value={filters[String(column.key)] || 'all'}
-                onValueChange={(value) => handleFilterChange(String(column.key), value)}
-              >
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder={`Filter ${column.label}`} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All {column.label}</SelectItem>
-                  {column.filterOptions?.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ))}
+            {Object.entries(filters).map(([columnKey, value]) => {
+              const column = columns.find(col => String(col.key) === columnKey);
+              const option = column?.filterOptions?.find(opt => opt.value === value);
+              if (!option) return null;
+              return (
+                <Badge key={columnKey} variant="secondary" className="gap-1">
+                  {column?.label}: {option.label}
+                  <X
+                    className="h-3 w-3 cursor-pointer"
+                    onClick={() => handleFilterChange(columnKey, value)}
+                  />
+                </Badge>
+              );
+            })}
           </div>
         )}
       </div>
