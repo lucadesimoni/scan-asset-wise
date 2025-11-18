@@ -19,16 +19,24 @@ const ScanAsset = () => {
   const qrReaderRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (isScanning) {
+      initializeScanner();
+    }
+  }, [isScanning]);
+
+  useEffect(() => {
     return () => {
       stopScanner();
     };
   }, []);
 
-  const startScanner = async () => {
-    try {
-      setScannerError(null);
-      setIsScanning(true);
+  const startScanner = () => {
+    setScannerError(null);
+    setIsScanning(true);
+  };
 
+  const initializeScanner = async () => {
+    try {
       // Stop any existing scanner first
       if (scannerRef.current) {
         try {
@@ -40,6 +48,9 @@ const ScanAsset = () => {
           console.log('Clearing previous scanner:', e);
         }
       }
+
+      // Wait a bit for DOM to be ready
+      await new Promise(resolve => setTimeout(resolve, 100));
 
       // Create new scanner instance
       scannerRef.current = new Html5Qrcode("qr-reader");
