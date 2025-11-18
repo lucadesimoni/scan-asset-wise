@@ -131,7 +131,10 @@ const ServicesManagement = () => {
         <Card className="shadow-card">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Services</CardTitle>
-            <Dialog open={openDialog} onOpenChange={setOpenDialog}>
+            <Dialog open={openDialog} onOpenChange={(open) => {
+              setOpenDialog(open);
+              if (!open) { setEditingService(null); setFormData({}); }
+            }}>
               <DialogTrigger asChild>
                 <Button>
                   <Plus className="mr-2 h-4 w-4" />
@@ -140,7 +143,7 @@ const ServicesManagement = () => {
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Create New Service</DialogTitle>
+                  <DialogTitle>{editingService ? 'Edit Service' : 'Create New Service'}</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
                   <div className="space-y-2">
