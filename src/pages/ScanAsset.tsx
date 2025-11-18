@@ -29,16 +29,20 @@ const ScanAsset = () => {
       setScannerError(null);
       setIsScanning(true);
 
-      // Request camera permissions explicitly first
-      try {
-        await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-      } catch (permError: any) {
-        throw new Error('Camera permission denied. Please allow camera access in your browser settings.');
+      // Stop any existing scanner first
+      if (scannerRef.current) {
+        try {
+          if (scannerRef.current.isScanning) {
+            await scannerRef.current.stop();
+          }
+          scannerRef.current.clear();
+        } catch (e) {
+          console.log('Clearing previous scanner:', e);
+        }
       }
 
-      if (!scannerRef.current) {
-        scannerRef.current = new Html5Qrcode("qr-reader");
-      }
+      // Create new scanner instance
+      scannerRef.current = new Html5Qrcode("qr-reader");
 
       const config = {
         fps: 10,
@@ -46,20 +50,10 @@ const ScanAsset = () => {
         aspectRatio: 1.0,
       };
 
-      // Get available cameras and use the first back camera or any camera
-      const devices = await Html5Qrcode.getCameras();
-      if (!devices || devices.length === 0) {
-        throw new Error('No camera found on this device.');
-      }
-
-      // Prefer back camera (environment facing)
-      const backCamera = devices.find(device => 
-        device.label.toLowerCase().includes('back') || 
-        device.label.toLowerCase().includes('rear')
-      ) || devices[0];
-
+      // Use facingMode constraint instead of specific camera ID
+      // This is more reliable on mobile devices
       await scannerRef.current.start(
-        backCamera.id,
+        { facingMode: "environment" },
         config,
         (decodedText) => {
           handleScanSuccess(decodedText);
@@ -77,24 +71,40 @@ const ScanAsset = () => {
       } else if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
         errorMessage += 'No camera found on this device.';
       } else if (error.name === 'NotReadableError' || error.name === 'TrackStartError') {
-        errorMessage += 'Camera is already in use by another application.';
+        errorMessage += 'Camera is already in use. Please close other apps using the camera and try again.';
+      } else if (error.message && error.message.includes('OverconstrainedError')) {
+        errorMessage += 'Your device camera is not compatible. Try using the manual entry option.';
       } else {
         errorMessage += error.message || 'Please ensure camera permissions are granted and try again.';
       }
       
       setScannerError(errorMessage);
       setIsScanning(false);
+      
+      // Clean up on error
+      if (scannerRef.current) {
+        try {
+          scannerRef.current.clear();
+        } catch (e) {
+          console.log('Error clearing scanner:', e);
+        }
+      }
     }
   };
 
   const stopScanner = async () => {
     try {
-      if (scannerRef.current?.isScanning) {
-        await scannerRef.current.stop();
+      if (scannerRef.current) {
+        if (scannerRef.current.isScanning) {
+          await scannerRef.current.stop();
+        }
+        scannerRef.current.clear();
+        scannerRef.current = null;
       }
       setIsScanning(false);
     } catch (error) {
       console.error('Error stopping scanner:', error);
+      setIsScanning(false);
     }
   };
 
