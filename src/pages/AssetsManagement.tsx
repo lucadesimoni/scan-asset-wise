@@ -65,7 +65,9 @@ const AssetsManagement = () => {
   const { data: areas = [] } = useQuery({
     queryKey: ['areas'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('areas').select('*');
+      const { data, error } = await supabase
+        .from('areas')
+        .select('*, floors(*, buildings(*, sites(*)))');
       if (error) throw error;
       return data;
     },
@@ -74,7 +76,23 @@ const AssetsManagement = () => {
   const createAsset = useMutation({
     mutationFn: async (data: any) => {
       const validated = assetSchema.parse(data) as { name: string; asset_class_id: string; description?: string | null; asset_subclass_id?: string | null; area_id?: string | null };
-      const uid = `AST-${Date.now()}`;
+      
+      // Generate UID with site/building keys if area is selected
+      let uid = `AST-${Date.now()}`;
+      if (validated.area_id) {
+        const { data: areaData, error: areaError } = await supabase
+          .from('areas')
+          .select('floors(buildings(key, sites(key)))')
+          .eq('id', validated.area_id)
+          .single();
+        
+        if (!areaError && areaData?.floors?.buildings) {
+          const siteKey = areaData.floors.buildings.sites?.key || 'SITE-UNK';
+          const buildingKey = areaData.floors.buildings.key || 'BLDG-UNK';
+          uid = `${siteKey}-${buildingKey}-AST-${Date.now()}`;
+        }
+      }
+      
       const url = generateAssetUrl(uid);
       const qrCode = await generateQRCode(url);
       
