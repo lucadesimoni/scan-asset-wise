@@ -14,6 +14,16 @@ import { generateQRCode, generateAssetUrl } from '@/lib/qrcode';
 import { assetSchema } from '@/lib/validation';
 import { z } from 'zod';
 
+// Generate 8-character unique alphanumeric string
+const generateUniqueId = () => {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let result = '';
+  for (let i = 0; i < 8; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+};
+
 const AssetsManagement = () => {
   const { hasRole } = useAuth();
   const navigate = useNavigate();
@@ -77,19 +87,19 @@ const AssetsManagement = () => {
     mutationFn: async (data: any) => {
       const validated = assetSchema.parse(data) as { name: string; asset_class_id: string; description?: string | null; asset_subclass_id?: string | null; area_id?: string | null };
       
-      // Generate UID with site/building keys if area is selected
-      let uid = `AST-${Date.now()}`;
+      // Generate UID with site/building codes if area is selected
+      let uid = `AST-${generateUniqueId()}`;
       if (validated.area_id) {
         const { data: areaData, error: areaError } = await supabase
           .from('areas')
-          .select('floors(buildings(key, sites(key)))')
+          .select('floors(buildings(code, sites(code)))')
           .eq('id', validated.area_id)
           .single();
         
         if (!areaError && areaData?.floors?.buildings) {
-          const siteKey = areaData.floors.buildings.sites?.key || 'SITE-UNK';
-          const buildingKey = areaData.floors.buildings.key || 'BLDG-UNK';
-          uid = `${siteKey}-${buildingKey}-AST-${Date.now()}`;
+          const siteCode = areaData.floors.buildings.sites?.code || 'UNKNOWN';
+          const buildingCode = areaData.floors.buildings.code || 'UNKNOWN';
+          uid = `${siteCode}-${buildingCode}-${generateUniqueId()}`;
         }
       }
       
