@@ -493,7 +493,30 @@ const HierarchyManagement = () => {
                       <DialogTitle>{formData.id ? 'Edit Enterprise' : 'Create New Enterprise'}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
-...
+                      <div className="space-y-2">
+                        <Label htmlFor="name">Name</Label>
+                        <Input
+                          id="name"
+                          value={formData.name || ''}
+                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="code">Code</Label>
+                        <Input
+                          id="code"
+                          value={formData.code || ''}
+                          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="description">Description</Label>
+                        <Textarea
+                          id="description"
+                          value={formData.description || ''}
+                          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                        />
+                      </div>
                       <Button onClick={() => handleSubmit('enterprise')} className="w-full">
                         {formData.id ? 'Update' : 'Create'}
                       </Button>
