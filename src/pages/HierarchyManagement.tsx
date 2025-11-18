@@ -252,6 +252,112 @@ const HierarchyManagement = () => {
     },
   });
 
+  // Update mutations
+  const updateEnterprise = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const validated = enterpriseSchema.parse(data) as { name: string; code: string; description?: string | null };
+      const { error } = await supabase.from('enterprises').update(validated).eq('id', id);
+      if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ title: 'Validation Error', description: error.errors[0].message, variant: 'destructive' });
+      } else {
+        toast({ title: 'Error updating enterprise', description: error.message, variant: 'destructive' });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['enterprises'] });
+      toast({ title: 'Enterprise updated successfully' });
+      setOpenDialog(null);
+      setFormData({});
+    },
+  });
+
+  const updateSite = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const validated = siteSchema.parse(data) as { name: string; code: string; address?: string | null; enterprise_id: string };
+      const { error } = await supabase.from('sites').update(validated).eq('id', id);
+      if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ title: 'Validation Error', description: error.errors[0].message, variant: 'destructive' });
+      } else {
+        toast({ title: 'Error updating site', description: error.message, variant: 'destructive' });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sites'] });
+      toast({ title: 'Site updated successfully' });
+      setOpenDialog(null);
+      setFormData({});
+    },
+  });
+
+  const updateBuilding = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const validated = buildingSchema.parse(data) as { name: string; code: string; site_id: string };
+      const { error } = await supabase.from('buildings').update(validated).eq('id', id);
+      if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ title: 'Validation Error', description: error.errors[0].message, variant: 'destructive' });
+      } else {
+        toast({ title: 'Error updating building', description: error.message, variant: 'destructive' });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['buildings'] });
+      toast({ title: 'Building updated successfully' });
+      setOpenDialog(null);
+      setFormData({});
+    },
+  });
+
+  const updateFloor = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const validated = floorSchema.parse(data) as { name: string; code: string; level?: number | null; building_id: string };
+      const { error } = await supabase.from('floors').update(validated).eq('id', id);
+      if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ title: 'Validation Error', description: error.errors[0].message, variant: 'destructive' });
+      } else {
+        toast({ title: 'Error updating floor', description: error.message, variant: 'destructive' });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['floors'] });
+      toast({ title: 'Floor updated successfully' });
+      setOpenDialog(null);
+      setFormData({});
+    },
+  });
+
+  const updateArea = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const validated = areaSchema.parse(data) as { name: string; code: string; floor_id: string };
+      const { error } = await supabase.from('areas').update(validated).eq('id', id);
+      if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ title: 'Validation Error', description: error.errors[0].message, variant: 'destructive' });
+      } else {
+        toast({ title: 'Error updating area', description: error.message, variant: 'destructive' });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['areas'] });
+      toast({ title: 'Area updated successfully' });
+      setOpenDialog(null);
+      setFormData({});
+    },
+  });
+
   const deleteSite = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from('sites').delete().eq('id', id);
@@ -297,21 +403,44 @@ const HierarchyManagement = () => {
   });
 
   const handleSubmit = (type: string) => {
+    const isEdit = !!formData.id;
+    const { id, ...dataWithoutId } = formData;
+    
     switch (type) {
       case 'enterprise':
-        createEnterprise.mutate(formData);
+        if (isEdit) {
+          updateEnterprise.mutate({ id, data: dataWithoutId });
+        } else {
+          createEnterprise.mutate(formData);
+        }
         break;
       case 'site':
-        createSite.mutate(formData);
+        if (isEdit) {
+          updateSite.mutate({ id, data: dataWithoutId });
+        } else {
+          createSite.mutate(formData);
+        }
         break;
       case 'building':
-        createBuilding.mutate(formData);
+        if (isEdit) {
+          updateBuilding.mutate({ id, data: dataWithoutId });
+        } else {
+          createBuilding.mutate(formData);
+        }
         break;
       case 'floor':
-        createFloor.mutate(formData);
+        if (isEdit) {
+          updateFloor.mutate({ id, data: dataWithoutId });
+        } else {
+          createFloor.mutate(formData);
+        }
         break;
       case 'area':
-        createArea.mutate(formData);
+        if (isEdit) {
+          updateArea.mutate({ id, data: dataWithoutId });
+        } else {
+          createArea.mutate(formData);
+        }
         break;
     }
   };
@@ -349,44 +478,24 @@ const HierarchyManagement = () => {
             <Card className="shadow-card">
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle>Enterprises</CardTitle>
-                <Dialog open={openDialog === 'enterprise'} onOpenChange={(open) => setOpenDialog(open ? 'enterprise' : null)}>
+                <Dialog open={openDialog === 'enterprise'} onOpenChange={(open) => {
+                  setOpenDialog(open ? 'enterprise' : null);
+                  if (!open) setFormData({});
+                }}>
                   <DialogTrigger asChild>
-                    <Button>
+                    <Button onClick={() => setFormData({})}>
                       <Plus className="mr-2 h-4 w-4" />
                       Create Enterprise
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
                     <DialogHeader>
-                      <DialogTitle>Create New Enterprise</DialogTitle>
+                      <DialogTitle>{formData.id ? 'Edit Enterprise' : 'Create New Enterprise'}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="name">Name</Label>
-                        <Input
-                          id="name"
-                          value={formData.name || ''}
-                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="code">Code</Label>
-                        <Input
-                          id="code"
-                          value={formData.code || ''}
-                          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="description">Description</Label>
-                        <Textarea
-                          id="description"
-                          value={formData.description || ''}
-                          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                        />
-                      </div>
+...
                       <Button onClick={() => handleSubmit('enterprise')} className="w-full">
-                        Create
+                        {formData.id ? 'Update' : 'Create'}
                       </Button>
                     </div>
                   </DialogContent>
@@ -416,16 +525,19 @@ const HierarchyManagement = () => {
             <Card className="shadow-card">
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle>Sites</CardTitle>
-                <Dialog open={openDialog === 'site'} onOpenChange={(open) => setOpenDialog(open ? 'site' : null)}>
+                <Dialog open={openDialog === 'site'} onOpenChange={(open) => {
+                  setOpenDialog(open ? 'site' : null);
+                  if (!open) setFormData({});
+                }}>
                   <DialogTrigger asChild>
-                    <Button>
+                    <Button onClick={() => setFormData({})}>
                       <Plus className="mr-2 h-4 w-4" />
                       Create Site
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
                     <DialogHeader>
-                      <DialogTitle>Create New Site</DialogTitle>
+                      <DialogTitle>{formData.id ? 'Edit Site' : 'Create New Site'}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
                       <div className="space-y-2">
@@ -471,7 +583,7 @@ const HierarchyManagement = () => {
                         />
                       </div>
                       <Button onClick={() => handleSubmit('site')} className="w-full">
-                        Create
+                        {formData.id ? 'Update' : 'Create'}
                       </Button>
                     </div>
                   </DialogContent>
@@ -512,16 +624,19 @@ const HierarchyManagement = () => {
             <Card className="shadow-card">
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle>Buildings</CardTitle>
-                <Dialog open={openDialog === 'building'} onOpenChange={(open) => setOpenDialog(open ? 'building' : null)}>
+                <Dialog open={openDialog === 'building'} onOpenChange={(open) => {
+                  setOpenDialog(open ? 'building' : null);
+                  if (!open) setFormData({});
+                }}>
                   <DialogTrigger asChild>
-                    <Button>
+                    <Button onClick={() => setFormData({})}>
                       <Plus className="mr-2 h-4 w-4" />
                       Create Building
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
                     <DialogHeader>
-                      <DialogTitle>Create New Building</DialogTitle>
+                      <DialogTitle>{formData.id ? 'Edit Building' : 'Create New Building'}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
                       <div className="space-y-2">
@@ -559,7 +674,7 @@ const HierarchyManagement = () => {
                         />
                       </div>
                       <Button onClick={() => handleSubmit('building')} className="w-full">
-                        Create
+                        {formData.id ? 'Update' : 'Create'}
                       </Button>
                     </div>
                   </DialogContent>
@@ -599,16 +714,19 @@ const HierarchyManagement = () => {
             <Card className="shadow-card">
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle>Floors</CardTitle>
-                <Dialog open={openDialog === 'floor'} onOpenChange={(open) => setOpenDialog(open ? 'floor' : null)}>
+                <Dialog open={openDialog === 'floor'} onOpenChange={(open) => {
+                  setOpenDialog(open ? 'floor' : null);
+                  if (!open) setFormData({});
+                }}>
                   <DialogTrigger asChild>
-                    <Button>
+                    <Button onClick={() => setFormData({})}>
                       <Plus className="mr-2 h-4 w-4" />
                       Create Floor
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
                     <DialogHeader>
-                      <DialogTitle>Create New Floor</DialogTitle>
+                      <DialogTitle>{formData.id ? 'Edit Floor' : 'Create New Floor'}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
                       <div className="space-y-2">
@@ -655,7 +773,7 @@ const HierarchyManagement = () => {
                         />
                       </div>
                       <Button onClick={() => handleSubmit('floor')} className="w-full">
-                        Create
+                        {formData.id ? 'Update' : 'Create'}
                       </Button>
                     </div>
                   </DialogContent>
@@ -696,16 +814,19 @@ const HierarchyManagement = () => {
             <Card className="shadow-card">
               <CardHeader className="flex flex-row items-center justify-between">
                 <CardTitle>Areas</CardTitle>
-                <Dialog open={openDialog === 'area'} onOpenChange={(open) => setOpenDialog(open ? 'area' : null)}>
+                <Dialog open={openDialog === 'area'} onOpenChange={(open) => {
+                  setOpenDialog(open ? 'area' : null);
+                  if (!open) setFormData({});
+                }}>
                   <DialogTrigger asChild>
-                    <Button>
+                    <Button onClick={() => setFormData({})}>
                       <Plus className="mr-2 h-4 w-4" />
                       Create Area
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
                     <DialogHeader>
-                      <DialogTitle>Create New Area</DialogTitle>
+                      <DialogTitle>{formData.id ? 'Edit Area' : 'Create New Area'}</DialogTitle>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
                       <div className="space-y-2">
@@ -743,7 +864,7 @@ const HierarchyManagement = () => {
                         />
                       </div>
                       <Button onClick={() => handleSubmit('area')} className="w-full">
-                        Create
+                        {formData.id ? 'Update' : 'Create'}
                       </Button>
                     </div>
                   </DialogContent>
