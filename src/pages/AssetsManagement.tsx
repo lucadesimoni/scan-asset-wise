@@ -288,16 +288,18 @@ const AssetsManagement = () => {
             <DataTable
               data={assets}
               columns={[
-                { key: 'uid', label: 'UID' },
-                { key: 'name', label: 'Name' },
+                { key: 'uid', label: 'UID', sortable: true },
+                { key: 'name', label: 'Name', sortable: true },
                 { 
                   key: 'asset_classes', 
                   label: 'Class',
+                  sortable: true,
                   render: (item) => item.asset_classes?.name || '-'
                 },
                 { 
                   key: 'areas', 
                   label: 'Area',
+                  sortable: true,
                   render: (item) => item.areas?.name || '-'
                 },
               ]}

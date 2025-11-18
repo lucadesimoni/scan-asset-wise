@@ -10,12 +10,16 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Pencil, Trash2, Search } from 'lucide-react';
+import { Pencil, Trash2, Search, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface Column<T> {
   key: keyof T | string;
   label: string;
   render?: (item: T) => React.ReactNode;
+  sortable?: boolean;
+  filterable?: boolean;
+  filterOptions?: { label: string; value: string }[];
 }
 
 interface DataTableProps<T> {
@@ -44,6 +48,9 @@ export function DataTable<T extends { id: string }>({
   bulkActions,
 }: DataTableProps<T>) {
   const [searchTerm, setSearchTerm] = useState('');
+  const [sortColumn, setSortColumn] = useState<keyof T | string | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [filters, setFilters] = useState<Record<string, string>>({});
 
   const isSelected = (item: T) => selectedItems.some((selected) => selected.id === item.id);
   const isAllSelected = data.length > 0 && data.every((item) => isSelected(item));
@@ -52,7 +59,7 @@ export function DataTable<T extends { id: string }>({
     if (isAllSelected) {
       onSelectionChange?.([]);
     } else {
-      onSelectionChange?.(filteredData);
+      onSelectionChange?.(processedData);
     }
   };
 
@@ -64,38 +71,117 @@ export function DataTable<T extends { id: string }>({
     }
   };
 
-  const filteredData = data.filter((item) => {
-    if (!searchTerm || !searchKeys) return true;
+  const handleSort = (columnKey: keyof T | string) => {
+    if (sortColumn === columnKey) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortColumn(columnKey);
+      setSortDirection('asc');
+    }
+  };
+
+  const handleFilterChange = (columnKey: string, value: string) => {
+    setFilters(prev => ({
+      ...prev,
+      [columnKey]: value
+    }));
+  };
+
+  let processedData = data.filter((item) => {
+    // Apply search filter
+    if (searchTerm && searchKeys) {
+      const matchesSearch = searchKeys.some((key) => {
+        const value = item[key];
+        if (typeof value === 'string') {
+          return value.toLowerCase().includes(searchTerm.toLowerCase());
+        }
+        return false;
+      });
+      if (!matchesSearch) return false;
+    }
     
-    return searchKeys.some((key) => {
-      const value = item[key];
-      if (typeof value === 'string') {
-        return value.toLowerCase().includes(searchTerm.toLowerCase());
+    // Apply column filters
+    for (const [columnKey, filterValue] of Object.entries(filters)) {
+      if (filterValue && filterValue !== 'all') {
+        const itemValue = item[columnKey as keyof T];
+        if (String(itemValue) !== filterValue) {
+          return false;
+        }
       }
-      return false;
-    });
+    }
+    
+    return true;
   });
+
+  // Apply sorting
+  if (sortColumn) {
+    processedData = [...processedData].sort((a, b) => {
+      const aValue = a[sortColumn as keyof T];
+      const bValue = b[sortColumn as keyof T];
+      
+      if (aValue === null || aValue === undefined) return 1;
+      if (bValue === null || bValue === undefined) return -1;
+      
+      if (typeof aValue === 'string' && typeof bValue === 'string') {
+        return sortDirection === 'asc' 
+          ? aValue.localeCompare(bValue)
+          : bValue.localeCompare(aValue);
+      }
+      
+      if (typeof aValue === 'number' && typeof bValue === 'number') {
+        return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
+      }
+      
+      return 0;
+    });
+  }
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-4">
-        {searchKeys && (
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-        )}
-        {selectable && selectedItems.length > 0 && bulkActions && (
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">
-              {selectedItems.length} selected
-            </span>
-            {bulkActions}
+      <div className="space-y-4">
+        <div className="flex items-center gap-4">
+          {searchKeys && (
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+          )}
+          {selectable && selectedItems.length > 0 && bulkActions && (
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">
+                {selectedItems.length} selected
+              </span>
+              {bulkActions}
+            </div>
+          )}
+        </div>
+        
+        {columns.some(col => col.filterable) && (
+          <div className="flex gap-2 flex-wrap">
+            {columns.filter(col => col.filterable).map((column) => (
+              <Select
+                key={String(column.key)}
+                value={filters[String(column.key)] || 'all'}
+                onValueChange={(value) => handleFilterChange(String(column.key), value)}
+              >
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder={`Filter ${column.label}`} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All {column.label}</SelectItem>
+                  {column.filterOptions?.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ))}
           </div>
         )}
       </div>
@@ -114,13 +200,35 @@ export function DataTable<T extends { id: string }>({
                 </TableHead>
               )}
               {columns.map((column) => (
-                <TableHead key={String(column.key)}>{column.label}</TableHead>
+                <TableHead key={String(column.key)}>
+                  {column.sortable ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="-ml-3 h-8"
+                      onClick={() => handleSort(column.key)}
+                    >
+                      {column.label}
+                      {sortColumn === column.key ? (
+                        sortDirection === 'asc' ? (
+                          <ArrowUp className="ml-2 h-4 w-4" />
+                        ) : (
+                          <ArrowDown className="ml-2 h-4 w-4" />
+                        )
+                      ) : (
+                        <ArrowUpDown className="ml-2 h-4 w-4 opacity-50" />
+                      )}
+                    </Button>
+                  ) : (
+                    column.label
+                  )}
+                </TableHead>
               ))}
               {(onEdit || onDelete || actions) && <TableHead className="text-right">Actions</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredData.length === 0 ? (
+            {processedData.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={columns.length + (onEdit || onDelete || actions ? 1 : 0) + (selectable ? 1 : 0)}
@@ -130,7 +238,7 @@ export function DataTable<T extends { id: string }>({
                 </TableCell>
               </TableRow>
             ) : (
-              filteredData.map((item) => (
+              processedData.map((item) => (
                 <TableRow key={item.id}>
                   {selectable && (
                     <TableCell>

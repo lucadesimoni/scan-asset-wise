@@ -396,11 +396,15 @@ const HierarchyManagement = () => {
                 <DataTable
                   data={enterprises}
                   columns={[
-                    { key: 'code', label: 'Code' },
-                    { key: 'name', label: 'Name' },
+                    { key: 'code', label: 'Code', sortable: true },
+                    { key: 'name', label: 'Name', sortable: true },
                     { key: 'description', label: 'Description' },
                   ]}
                   searchKeys={['name', 'code']}
+                  onEdit={(item) => {
+                    setFormData(item);
+                    setOpenDialog('enterprise');
+                  }}
                   onDelete={(item) => deleteEnterprise.mutate(item.id)}
                 />
               </CardContent>
@@ -477,16 +481,24 @@ const HierarchyManagement = () => {
                 <DataTable
                   data={sites}
                   columns={[
-                    { key: 'code', label: 'Code' },
-                    { key: 'name', label: 'Name' },
+                    { key: 'code', label: 'Code', sortable: true },
+                    { key: 'name', label: 'Name', sortable: true },
                     { 
                       key: 'enterprises', 
                       label: 'Enterprise',
+                      sortable: true,
                       render: (item) => item.enterprises?.name || '-'
                     },
                     { key: 'address', label: 'Address' },
                   ]}
                   searchKeys={['name', 'code']}
+                  onEdit={(item) => {
+                    setFormData({
+                      ...item,
+                      enterprise_id: item.enterprise_id
+                    });
+                    setOpenDialog('site');
+                  }}
                   onDelete={(item) => deleteSite.mutate(item.id)}
                 />
               </CardContent>
@@ -555,15 +567,23 @@ const HierarchyManagement = () => {
                 <DataTable
                   data={buildings}
                   columns={[
-                    { key: 'code', label: 'Code' },
-                    { key: 'name', label: 'Name' },
+                    { key: 'code', label: 'Code', sortable: true },
+                    { key: 'name', label: 'Name', sortable: true },
                     { 
                       key: 'sites', 
                       label: 'Site',
+                      sortable: true,
                       render: (item) => item.sites?.name || '-'
                     },
                   ]}
                   searchKeys={['name', 'code']}
+                  onEdit={(item) => {
+                    setFormData({
+                      ...item,
+                      site_id: item.site_id
+                    });
+                    setOpenDialog('building');
+                  }}
                   onDelete={(item) => deleteBuilding.mutate(item.id)}
                 />
               </CardContent>
@@ -641,16 +661,24 @@ const HierarchyManagement = () => {
                 <DataTable
                   data={floors}
                   columns={[
-                    { key: 'code', label: 'Code' },
-                    { key: 'name', label: 'Name' },
-                    { key: 'level', label: 'Level' },
+                    { key: 'code', label: 'Code', sortable: true },
+                    { key: 'name', label: 'Name', sortable: true },
+                    { key: 'level', label: 'Level', sortable: true },
                     { 
                       key: 'buildings', 
                       label: 'Building',
+                      sortable: true,
                       render: (item) => item.buildings?.name || '-'
                     },
                   ]}
                   searchKeys={['name', 'code']}
+                  onEdit={(item) => {
+                    setFormData({
+                      ...item,
+                      building_id: item.building_id
+                    });
+                    setOpenDialog('floor');
+                  }}
                   onDelete={(item) => deleteFloor.mutate(item.id)}
                 />
               </CardContent>
@@ -719,15 +747,23 @@ const HierarchyManagement = () => {
                 <DataTable
                   data={areas}
                   columns={[
-                    { key: 'code', label: 'Code' },
-                    { key: 'name', label: 'Name' },
+                    { key: 'code', label: 'Code', sortable: true },
+                    { key: 'name', label: 'Name', sortable: true },
                     { 
                       key: 'floors', 
                       label: 'Floor',
+                      sortable: true,
                       render: (item) => item.floors?.name || '-'
                     },
                   ]}
                   searchKeys={['name', 'code']}
+                  onEdit={(item) => {
+                    setFormData({
+                      ...item,
+                      floor_id: item.floor_id
+                    });
+                    setOpenDialog('area');
+                  }}
                   onDelete={(item) => deleteArea.mutate(item.id)}
                 />
               </CardContent>
