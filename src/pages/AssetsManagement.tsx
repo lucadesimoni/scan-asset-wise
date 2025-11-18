@@ -291,15 +291,19 @@ const AssetsManagement = () => {
                 { key: 'uid', label: 'UID', sortable: true },
                 { key: 'name', label: 'Name', sortable: true },
                 { 
-                  key: 'asset_classes', 
+                  key: 'asset_class_id', 
                   label: 'Class',
                   sortable: true,
+                  filterable: true,
+                  filterOptions: assetClasses.map(ac => ({ label: ac.name, value: ac.id })),
                   render: (item) => item.asset_classes?.name || '-'
                 },
                 { 
-                  key: 'areas', 
+                  key: 'area_id', 
                   label: 'Area',
                   sortable: true,
+                  filterable: true,
+                  filterOptions: areas.map(a => ({ label: a.name, value: a.id })),
                   render: (item) => item.areas?.name || '-'
                 },
               ]}

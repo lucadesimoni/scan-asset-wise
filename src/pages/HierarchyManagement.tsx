@@ -484,9 +484,11 @@ const HierarchyManagement = () => {
                     { key: 'code', label: 'Code', sortable: true },
                     { key: 'name', label: 'Name', sortable: true },
                     { 
-                      key: 'enterprises', 
+                      key: 'enterprise_id', 
                       label: 'Enterprise',
                       sortable: true,
+                      filterable: true,
+                      filterOptions: enterprises.map(e => ({ label: e.name, value: e.id })),
                       render: (item) => item.enterprises?.name || '-'
                     },
                     { key: 'address', label: 'Address' },
@@ -570,9 +572,11 @@ const HierarchyManagement = () => {
                     { key: 'code', label: 'Code', sortable: true },
                     { key: 'name', label: 'Name', sortable: true },
                     { 
-                      key: 'sites', 
+                      key: 'site_id', 
                       label: 'Site',
                       sortable: true,
+                      filterable: true,
+                      filterOptions: sites.map(s => ({ label: s.name, value: s.id })),
                       render: (item) => item.sites?.name || '-'
                     },
                   ]}
@@ -665,9 +669,11 @@ const HierarchyManagement = () => {
                     { key: 'name', label: 'Name', sortable: true },
                     { key: 'level', label: 'Level', sortable: true },
                     { 
-                      key: 'buildings', 
+                      key: 'building_id', 
                       label: 'Building',
                       sortable: true,
+                      filterable: true,
+                      filterOptions: buildings.map(b => ({ label: b.name, value: b.id })),
                       render: (item) => item.buildings?.name || '-'
                     },
                   ]}
@@ -750,9 +756,11 @@ const HierarchyManagement = () => {
                     { key: 'code', label: 'Code', sortable: true },
                     { key: 'name', label: 'Name', sortable: true },
                     { 
-                      key: 'floors', 
+                      key: 'floor_id', 
                       label: 'Floor',
                       sortable: true,
+                      filterable: true,
+                      filterOptions: floors.map(f => ({ label: f.name, value: f.id })),
                       render: (item) => item.floors?.name || '-'
                     },
                   ]}
