@@ -287,8 +287,8 @@ const AssetClassesManagement = () => {
                 <DataTable
                   data={assetClasses}
                   columns={[
-                    { key: 'code', label: 'Code' },
-                    { key: 'name', label: 'Name' },
+                    { key: 'code', label: 'Code', sortable: true },
+                    { key: 'name', label: 'Name', sortable: true },
                     { key: 'description', label: 'Description' },
                     {
                       key: 'services',
@@ -395,11 +395,12 @@ const AssetClassesManagement = () => {
                 <DataTable
                   data={assetSubclasses}
                   columns={[
-                    { key: 'code', label: 'Code' },
-                    { key: 'name', label: 'Name' },
+                    { key: 'code', label: 'Code', sortable: true },
+                    { key: 'name', label: 'Name', sortable: true },
                     {
                       key: 'asset_classes',
                       label: 'Parent Class',
+                      sortable: true,
                       render: (item) => item.asset_classes?.name || '-',
                     },
                     { key: 'description', label: 'Description' },

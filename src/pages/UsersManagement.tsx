@@ -150,11 +150,22 @@ const UsersManagement = () => {
             <DataTable
               data={userRoles}
               columns={[
-                { key: 'user_id', label: 'User ID' },
-                { key: 'role', label: 'Role' },
+                { key: 'user_id', label: 'User ID', sortable: true },
+                { 
+                  key: 'role', 
+                  label: 'Role', 
+                  sortable: true,
+                  filterable: true,
+                  filterOptions: [
+                    { label: 'Admin', value: 'admin' },
+                    { label: 'Configurator', value: 'configurator' },
+                    { label: 'Viewer', value: 'viewer' },
+                  ]
+                },
                 { 
                   key: 'created_at', 
                   label: 'Assigned Date',
+                  sortable: true,
                   render: (item) => new Date(item.created_at).toLocaleDateString()
                 },
               ]}

@@ -21,6 +21,7 @@ const ServicesManagement = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [openDialog, setOpenDialog] = useState(false);
+  const [editingService, setEditingService] = useState<any>(null);
   const [formData, setFormData] = useState<any>({});
 
   if (!hasRole('admin')) {
@@ -62,6 +63,37 @@ const ServicesManagement = () => {
       queryClient.invalidateQueries({ queryKey: ['services'] });
       toast({ title: 'Service created successfully' });
       setOpenDialog(false);
+      setEditingService(null);
+      setFormData({});
+    },
+  });
+
+  const updateService = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const validated = serviceSchema.parse(data) as { name: string; url: string; description?: string | null; icon?: string | null };
+      const { error } = await supabase.from('services').update(validated).eq('id', id);
+      if (error) throw error;
+    },
+    onError: (error: any) => {
+      if (error instanceof z.ZodError) {
+        toast({ 
+          title: 'Validation Error', 
+          description: error.errors[0].message,
+          variant: 'destructive' 
+        });
+      } else {
+        toast({ 
+          title: 'Error updating service', 
+          description: error.message,
+          variant: 'destructive' 
+        });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['services'] });
+      toast({ title: 'Service updated successfully' });
+      setOpenDialog(false);
+      setEditingService(null);
       setFormData({});
     },
   });
@@ -145,8 +177,17 @@ const ServicesManagement = () => {
                       placeholder="link"
                     />
                   </div>
-                  <Button onClick={() => createService.mutate(formData)} className="w-full">
-                    Create
+                  <Button 
+                    onClick={() => {
+                      if (editingService) {
+                        updateService.mutate({ id: editingService.id, data: formData });
+                      } else {
+                        createService.mutate(formData);
+                      }
+                    }} 
+                    className="w-full"
+                  >
+                    {editingService ? 'Update' : 'Create'}
                   </Button>
                 </div>
               </DialogContent>
@@ -156,11 +197,16 @@ const ServicesManagement = () => {
             <DataTable
               data={services}
               columns={[
-                { key: 'name', label: 'Name' },
-                { key: 'url', label: 'URL' },
+                { key: 'name', label: 'Name', sortable: true },
+                { key: 'url', label: 'URL', sortable: true },
                 { key: 'description', label: 'Description' },
               ]}
               searchKeys={['name', 'url']}
+              onEdit={(item) => {
+                setEditingService(item);
+                setFormData(item);
+                setOpenDialog(true);
+              }}
               onDelete={(item) => deleteService.mutate(item.id)}
             />
           </CardContent>
