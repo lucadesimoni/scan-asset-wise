@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { DataTable } from '@/components/DataTable';
@@ -14,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { serviceSchema } from '@/lib/validation';
 import { z } from 'zod';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 
 const ServicesManagement = () => {
   const { hasRole } = useAuth();
@@ -22,7 +24,34 @@ const ServicesManagement = () => {
   const queryClient = useQueryClient();
   const [openDialog, setOpenDialog] = useState(false);
   const [editingService, setEditingService] = useState<any>(null);
-  const [formData, setFormData] = useState<any>({});
+  
+  const form = useForm<z.infer<typeof serviceSchema>>({
+    resolver: zodResolver(serviceSchema),
+    defaultValues: {
+      name: '',
+      url: '',
+      description: '',
+      icon: '',
+    },
+  });
+
+  useEffect(() => {
+    if (editingService) {
+      form.reset({
+        name: editingService.name || '',
+        url: editingService.url || '',
+        description: editingService.description || '',
+        icon: editingService.icon || '',
+      });
+    } else {
+      form.reset({
+        name: '',
+        url: '',
+        description: '',
+        icon: '',
+      });
+    }
+  }, [editingService, form]);
 
   if (!hasRole('admin')) {
     navigate('/');
@@ -39,62 +68,56 @@ const ServicesManagement = () => {
   });
 
   const createService = useMutation({
-    mutationFn: async (data: any) => {
-      const validated = serviceSchema.parse(data) as { name: string; url: string; description?: string | null; icon?: string | null };
-      const { error } = await supabase.from('services').insert([validated]);
+    mutationFn: async (data: z.infer<typeof serviceSchema>) => {
+      const insertData = {
+        name: data.name,
+        url: data.url,
+        description: data.description,
+        icon: data.icon,
+      };
+      const { error } = await supabase.from('services').insert([insertData]);
       if (error) throw error;
     },
     onError: (error: any) => {
-      if (error instanceof z.ZodError) {
-        toast({ 
-          title: 'Validation Error', 
-          description: error.errors[0].message,
-          variant: 'destructive' 
-        });
-      } else {
-        toast({ 
-          title: 'Error creating service', 
-          description: error.message,
-          variant: 'destructive' 
-        });
-      }
+      toast({ 
+        title: 'Error creating service', 
+        description: error.message,
+        variant: 'destructive' 
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['services'] });
       toast({ title: 'Service created successfully' });
       setOpenDialog(false);
       setEditingService(null);
-      setFormData({});
+      form.reset();
     },
   });
 
   const updateService = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: any }) => {
-      const validated = serviceSchema.parse(data) as { name: string; url: string; description?: string | null; icon?: string | null };
-      const { error } = await supabase.from('services').update(validated).eq('id', id);
+    mutationFn: async ({ id, data }: { id: string; data: z.infer<typeof serviceSchema> }) => {
+      const updateData = {
+        name: data.name,
+        url: data.url,
+        description: data.description,
+        icon: data.icon,
+      };
+      const { error } = await supabase.from('services').update(updateData).eq('id', id);
       if (error) throw error;
     },
     onError: (error: any) => {
-      if (error instanceof z.ZodError) {
-        toast({ 
-          title: 'Validation Error', 
-          description: error.errors[0].message,
-          variant: 'destructive' 
-        });
-      } else {
-        toast({ 
-          title: 'Error updating service', 
-          description: error.message,
-          variant: 'destructive' 
-        });
-      }
+      toast({ 
+        title: 'Error updating service', 
+        description: error.message,
+        variant: 'destructive' 
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['services'] });
       toast({ title: 'Service updated successfully' });
       setOpenDialog(false);
       setEditingService(null);
-      setFormData({});
+      form.reset();
     },
   });
 
@@ -133,7 +156,10 @@ const ServicesManagement = () => {
             <CardTitle>Services</CardTitle>
             <Dialog open={openDialog} onOpenChange={(open) => {
               setOpenDialog(open);
-              if (!open) { setEditingService(null); setFormData({}); }
+              if (!open) { 
+                setEditingService(null); 
+                form.reset();
+              }
             }}>
               <DialogTrigger asChild>
                 <Button>
@@ -145,54 +171,75 @@ const ServicesManagement = () => {
                 <DialogHeader>
                   <DialogTitle>{editingService ? 'Edit Service' : 'Create New Service'}</DialogTitle>
                 </DialogHeader>
-                <div className="space-y-4 py-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Name</Label>
-                    <Input
-                      id="name"
-                      value={formData.name || ''}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit((data) => {
+                    if (editingService) {
+                      updateService.mutate({ id: editingService.id, data });
+                    } else {
+                      createService.mutate(data);
+                    }
+                  })} className="space-y-4 py-4">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Name <span className="text-destructive">*</span></FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="url">URL</Label>
-                    <Input
-                      id="url"
-                      type="url"
-                      value={formData.url || ''}
-                      onChange={(e) => setFormData({ ...formData, url: e.target.value })}
+
+                    <FormField
+                      control={form.control}
+                      name="url"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>URL <span className="text-destructive">*</span></FormLabel>
+                          <FormControl>
+                            <Input type="url" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="description">Description</Label>
-                    <Textarea
-                      id="description"
-                      value={formData.description || ''}
-                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Description</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} value={field.value || ''} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="icon">Icon</Label>
-                    <Input
-                      id="icon"
-                      value={formData.icon || ''}
-                      onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
-                      placeholder="link"
+
+                    <FormField
+                      control={form.control}
+                      name="icon"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Icon</FormLabel>
+                          <FormControl>
+                            <Input {...field} value={field.value || ''} placeholder="link" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
-                  </div>
-                  <Button 
-                    onClick={() => {
-                      if (editingService) {
-                        updateService.mutate({ id: editingService.id, data: formData });
-                      } else {
-                        createService.mutate(formData);
-                      }
-                    }} 
-                    className="w-full"
-                  >
-                    {editingService ? 'Update' : 'Create'}
-                  </Button>
-                </div>
+
+                    <Button type="submit" className="w-full">
+                      {editingService ? 'Update' : 'Create'}
+                    </Button>
+                  </form>
+                </Form>
               </DialogContent>
             </Dialog>
           </CardHeader>
@@ -207,7 +254,6 @@ const ServicesManagement = () => {
               searchKeys={['name', 'url']}
               onEdit={(item) => {
                 setEditingService(item);
-                setFormData(item);
                 setOpenDialog(true);
               }}
               onDelete={(item) => deleteService.mutate(item.id)}

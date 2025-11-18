@@ -1,9 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+
+const assetClassFormSchema = z.object({
+  name: z.string().trim().min(1, "Name is required"),
+  code: z.string().trim().min(1, "Code is required"),
+  description: z.string().optional(),
+});
 
 interface AssetClassEditDialogProps {
   open: boolean;
@@ -18,22 +27,33 @@ export function AssetClassEditDialog({
   assetClass,
   onSave,
 }: AssetClassEditDialogProps) {
-  const [formData, setFormData] = useState<any>({});
+  const form = useForm<z.infer<typeof assetClassFormSchema>>({
+    resolver: zodResolver(assetClassFormSchema),
+    defaultValues: {
+      name: '',
+      code: '',
+      description: '',
+    },
+  });
 
   useEffect(() => {
     if (assetClass) {
-      setFormData({
+      form.reset({
         name: assetClass.name || '',
         code: assetClass.code || '',
         description: assetClass.description || '',
       });
     } else {
-      setFormData({});
+      form.reset({
+        name: '',
+        code: '',
+        description: '',
+      });
     }
-  }, [assetClass]);
+  }, [assetClass, form]);
 
-  const handleSave = () => {
-    onSave(formData);
+  const handleSubmit = (data: z.infer<typeof assetClassFormSchema>) => {
+    onSave(data);
   };
 
   return (
@@ -42,35 +62,55 @@ export function AssetClassEditDialog({
         <DialogHeader>
           <DialogTitle>{assetClass ? 'Edit Asset Class' : 'Create Asset Class'}</DialogTitle>
         </DialogHeader>
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
-            <Input
-              id="name"
-              value={formData.name || ''}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4 py-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Name <span className="text-destructive">*</span></FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="code">Code</Label>
-            <Input
-              id="code"
-              value={formData.code || ''}
-              onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+
+            <FormField
+              control={form.control}
+              name="code"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Code <span className="text-destructive">*</span></FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
-            <Textarea
-              id="description"
-              value={formData.description || ''}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description</FormLabel>
+                  <FormControl>
+                    <Textarea {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
-          <Button onClick={handleSave} className="w-full">
-            {assetClass ? 'Save Changes' : 'Create'}
-          </Button>
-        </div>
+
+            <Button type="submit" className="w-full">
+              {assetClass ? 'Save Changes' : 'Create'}
+            </Button>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

@@ -1,10 +1,21 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+
+const assetFormSchema = z.object({
+  name: z.string().trim().min(1, "Name is required"),
+  description: z.string().optional(),
+  asset_class_id: z.string().min(1, "Asset class is required"),
+  asset_subclass_id: z.string().optional(),
+  area_id: z.string().optional(),
+});
 
 interface AssetEditDialogProps {
   open: boolean;
@@ -25,11 +36,20 @@ export function AssetEditDialog({
   areas,
   onSave,
 }: AssetEditDialogProps) {
-  const [formData, setFormData] = useState<any>({});
+  const form = useForm<z.infer<typeof assetFormSchema>>({
+    resolver: zodResolver(assetFormSchema),
+    defaultValues: {
+      name: '',
+      description: '',
+      asset_class_id: '',
+      asset_subclass_id: '',
+      area_id: '',
+    },
+  });
 
   useEffect(() => {
     if (asset) {
-      setFormData({
+      form.reset({
         name: asset.name || '',
         description: asset.description || '',
         asset_class_id: asset.asset_class_id || '',
@@ -37,16 +57,23 @@ export function AssetEditDialog({
         area_id: asset.area_id || '',
       });
     } else {
-      setFormData({});
+      form.reset({
+        name: '',
+        description: '',
+        asset_class_id: '',
+        asset_subclass_id: '',
+        area_id: '',
+      });
     }
-  }, [asset]);
+  }, [asset, form]);
 
+  const selectedClassId = form.watch('asset_class_id');
   const filteredSubclasses = assetSubclasses.filter(
-    (sc) => sc.asset_class_id === formData.asset_class_id
+    (sc) => sc.asset_class_id === selectedClassId
   );
 
-  const handleSave = () => {
-    onSave(formData);
+  const handleSubmit = (data: z.infer<typeof assetFormSchema>) => {
+    onSave(data);
   };
 
   return (
@@ -55,84 +82,122 @@ export function AssetEditDialog({
         <DialogHeader>
           <DialogTitle>{asset ? 'Edit Asset' : 'Create Asset'}</DialogTitle>
         </DialogHeader>
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
-            <Input
-              id="name"
-              value={formData.name || ''}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4 py-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Name <span className="text-destructive">*</span></FormLabel>
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
-            <Textarea
-              id="description"
-              value={formData.description || ''}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+
+            <FormField
+              control={form.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description</FormLabel>
+                  <FormControl>
+                    <Textarea {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="asset_class_id">Asset Class</Label>
-            <Select
-              value={formData.asset_class_id || ''}
-              onValueChange={(value) =>
-                setFormData({ ...formData, asset_class_id: value, asset_subclass_id: '' })
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select asset class" />
-              </SelectTrigger>
-              <SelectContent>
-                {assetClasses.map((ac) => (
-                  <SelectItem key={ac.id} value={ac.id}>
-                    {ac.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="asset_subclass_id">Asset Subclass (Optional)</Label>
-            <Select
-              value={formData.asset_subclass_id || ''}
-              onValueChange={(value) => setFormData({ ...formData, asset_subclass_id: value })}
-              disabled={!formData.asset_class_id}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select asset subclass" />
-              </SelectTrigger>
-              <SelectContent>
-                {filteredSubclasses.map((sc) => (
-                  <SelectItem key={sc.id} value={sc.id}>
-                    {sc.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="area_id">Area (Optional)</Label>
-            <Select
-              value={formData.area_id || ''}
-              onValueChange={(value) => setFormData({ ...formData, area_id: value })}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select area" />
-              </SelectTrigger>
-              <SelectContent>
-                {areas.map((area) => (
-                  <SelectItem key={area.id} value={area.id}>
-                    {area.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <Button onClick={handleSave} className="w-full">
-            {asset ? 'Save Changes' : 'Create Asset'}
-          </Button>
-        </div>
+
+            <FormField
+              control={form.control}
+              name="asset_class_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Asset Class <span className="text-destructive">*</span></FormLabel>
+                  <Select 
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      form.setValue('asset_subclass_id', '');
+                    }} 
+                    value={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select asset class" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {assetClasses.map((ac) => (
+                        <SelectItem key={ac.id} value={ac.id}>
+                          {ac.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="asset_subclass_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Asset Subclass</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value} disabled={!selectedClassId}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select asset subclass" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {filteredSubclasses.map((sc) => (
+                        <SelectItem key={sc.id} value={sc.id}>
+                          {sc.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="area_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Area</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select area" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {areas.map((area) => (
+                        <SelectItem key={area.id} value={area.id}>
+                          {area.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <Button type="submit" className="w-full">
+              {asset ? 'Save Changes' : 'Create'}
+            </Button>
+          </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

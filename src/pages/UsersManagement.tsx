@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { DataTable } from '@/components/DataTable';
@@ -14,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { userRoleSchema } from '@/lib/validation';
 import { z } from 'zod';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 
 const UsersManagement = () => {
   const { hasRole } = useAuth();
@@ -21,7 +23,14 @@ const UsersManagement = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [openDialog, setOpenDialog] = useState(false);
-  const [formData, setFormData] = useState<any>({});
+  
+  const form = useForm<z.infer<typeof userRoleSchema>>({
+    resolver: zodResolver(userRoleSchema),
+    defaultValues: {
+      user_id: '',
+      role: 'viewer',
+    },
+  });
 
   if (!hasRole('admin')) {
     navigate('/');
@@ -41,31 +50,26 @@ const UsersManagement = () => {
   });
 
   const createUserRole = useMutation({
-    mutationFn: async (data: any) => {
-      const validated = userRoleSchema.parse(data) as { user_id: string; role: 'admin' | 'configurator' | 'viewer' };
-      const { error } = await supabase.from('user_roles').insert([validated]);
+    mutationFn: async (data: z.infer<typeof userRoleSchema>) => {
+      const insertData = {
+        user_id: data.user_id,
+        role: data.role,
+      };
+      const { error } = await supabase.from('user_roles').insert([insertData]);
       if (error) throw error;
     },
     onError: (error: any) => {
-      if (error instanceof z.ZodError) {
-        toast({ 
-          title: 'Validation Error', 
-          description: error.errors[0].message,
-          variant: 'destructive' 
-        });
-      } else {
-        toast({ 
-          title: 'Error creating user role', 
-          description: error.message,
-          variant: 'destructive' 
-        });
-      }
+      toast({ 
+        title: 'Error creating user role', 
+        description: error.message,
+        variant: 'destructive' 
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-roles'] });
       toast({ title: 'User role assigned successfully' });
       setOpenDialog(false);
-      setFormData({});
+      form.reset();
     },
   });
 
@@ -113,36 +117,50 @@ const UsersManagement = () => {
                 <DialogHeader>
                   <DialogTitle>Assign User Role</DialogTitle>
                 </DialogHeader>
-                <div className="space-y-4 py-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="user_id">User ID</Label>
-                    <Input
-                      id="user_id"
-                      value={formData.user_id || ''}
-                      onChange={(e) => setFormData({ ...formData, user_id: e.target.value })}
-                      placeholder="UUID of the user"
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit((data) => createUserRole.mutate(data))} className="space-y-4 py-4">
+                    <FormField
+                      control={form.control}
+                      name="user_id"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>User ID <span className="text-destructive">*</span></FormLabel>
+                          <FormControl>
+                            <Input {...field} placeholder="UUID of the user" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="role">Role</Label>
-                    <Select
-                      value={formData.role || ''}
-                      onValueChange={(value) => setFormData({ ...formData, role: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select role" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="admin">Admin</SelectItem>
-                        <SelectItem value="configurator">Configurator</SelectItem>
-                        <SelectItem value="viewer">Viewer</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <Button onClick={() => createUserRole.mutate(formData)} className="w-full">
-                    Assign Role
-                  </Button>
-                </div>
+
+                    <FormField
+                      control={form.control}
+                      name="role"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Role <span className="text-destructive">*</span></FormLabel>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select role" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="admin">Admin</SelectItem>
+                              <SelectItem value="configurator">Configurator</SelectItem>
+                              <SelectItem value="viewer">Viewer</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <Button type="submit" className="w-full">
+                      Assign Role
+                    </Button>
+                  </form>
+                </Form>
               </DialogContent>
             </Dialog>
           </CardHeader>
