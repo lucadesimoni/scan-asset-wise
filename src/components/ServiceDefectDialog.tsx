@@ -11,10 +11,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const defectSchema = z.object({
   title: z.string().min(1, "Title is required").max(100, "Title must be less than 100 characters"),
   description: z.string().min(1, "Description is required").max(1000, "Description must be less than 1000 characters"),
+  severity: z.enum(['low', 'medium', 'high', 'critical'], {
+    errorMap: () => ({ message: 'Must select a severity level' })
+  }),
 });
 
 interface ServiceDefectDialogProps {
@@ -39,6 +43,7 @@ export function ServiceDefectDialog({
     defaultValues: {
       title: "",
       description: "",
+      severity: "medium",
     },
   });
 
@@ -53,6 +58,7 @@ export function ServiceDefectDialog({
         user_id: user.id,
         title: values.title,
         description: values.description,
+        severity: values.severity,
         status: "open",
       });
 
@@ -86,6 +92,30 @@ export function ServiceDefectDialog({
                   <FormControl>
                     <Input placeholder="Brief description of the issue" {...field} />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="severity"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Severity *</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select severity level" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="low">Low</SelectItem>
+                      <SelectItem value="medium">Medium</SelectItem>
+                      <SelectItem value="high">High</SelectItem>
+                      <SelectItem value="critical">Critical</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
