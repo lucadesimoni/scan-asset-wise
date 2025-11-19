@@ -154,10 +154,14 @@ export const serviceSchema = z.object({
     .trim()
     .min(1, { message: 'Name is required' })
     .max(255, { message: 'Name must be less than 255 characters' }),
+  type: z.enum(['link', 'feedback', 'defect']).default('link'),
   url: z.string()
     .trim()
-    .url({ message: 'Must be a valid URL' })
-    .max(500, { message: 'URL must be less than 500 characters' }),
+    .transform(val => val === '' ? null : val)
+    .nullable()
+    .refine(val => val === null || (val.length > 0 && val.length <= 500), {
+      message: 'URL must be less than 500 characters'
+    }),
   description: z.string()
     .transform(val => val === '' ? null : val)
     .nullable()
@@ -170,4 +174,21 @@ export const serviceSchema = z.object({
     .refine(val => val === null || val.length <= 50, {
       message: 'Icon name must be less than 50 characters'
     }),
+}).refine((data) => {
+  // URL is required and must be valid only for 'link' type
+  if (data.type === 'link') {
+    if (!data.url) {
+      return false;
+    }
+    try {
+      new URL(data.url);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}, {
+  message: "Valid URL is required for link services",
+  path: ["url"],
 });

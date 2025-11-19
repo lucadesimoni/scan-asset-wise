@@ -29,9 +29,10 @@ const ServicesManagement = () => {
     resolver: zodResolver(serviceSchema),
     defaultValues: {
       name: '',
+      type: 'link',
       url: '',
       description: '',
-      icon: '',
+      icon: 'link',
     },
   });
 
@@ -39,16 +40,18 @@ const ServicesManagement = () => {
     if (editingService) {
       form.reset({
         name: editingService.name || '',
+        type: editingService.type || 'link',
         url: editingService.url || '',
         description: editingService.description || '',
-        icon: editingService.icon || '',
+        icon: editingService.icon || 'link',
       });
     } else {
       form.reset({
         name: '',
+        type: 'link',
         url: '',
         description: '',
-        icon: '',
+        icon: 'link',
       });
     }
   }, [editingService, form]);
@@ -71,7 +74,8 @@ const ServicesManagement = () => {
     mutationFn: async (data: z.infer<typeof serviceSchema>) => {
       const insertData = {
         name: data.name,
-        url: data.url,
+        type: data.type,
+        url: data.type === 'link' ? data.url : null,
         description: data.description,
         icon: data.icon,
       };
@@ -98,7 +102,8 @@ const ServicesManagement = () => {
     mutationFn: async ({ id, data }: { id: string; data: z.infer<typeof serviceSchema> }) => {
       const updateData = {
         name: data.name,
-        url: data.url,
+        type: data.type,
+        url: data.type === 'link' ? data.url : null,
         description: data.description,
         icon: data.icon,
       };
@@ -195,17 +200,37 @@ const ServicesManagement = () => {
 
                     <FormField
                       control={form.control}
-                      name="url"
+                      name="type"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>URL <span className="text-destructive">*</span></FormLabel>
+                          <FormLabel>Type <span className="text-destructive">*</span></FormLabel>
                           <FormControl>
-                            <Input type="url" {...field} />
+                            <select {...field} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors">
+                              <option value="link">External Link (ITSM)</option>
+                              <option value="feedback">Feedback</option>
+                              <option value="defect">Report Defect</option>
+                            </select>
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
+
+                    {form.watch("type") === "link" && (
+                      <FormField
+                        control={form.control}
+                        name="url"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>URL <span className="text-destructive">*</span></FormLabel>
+                            <FormControl>
+                              <Input type="url" {...field} value={field.value || ''} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
 
                     <FormField
                       control={form.control}
@@ -248,7 +273,25 @@ const ServicesManagement = () => {
               data={services}
               columns={[
                 { key: 'name', label: 'Name', sortable: true },
-                { key: 'url', label: 'URL', sortable: true },
+                { 
+                  key: 'type', 
+                  label: 'Type', 
+                  sortable: true,
+                  render: (item: any) => {
+                    const typeLabels = {
+                      link: 'External Link',
+                      feedback: 'Feedback',
+                      defect: 'Report Defect'
+                    };
+                    return typeLabels[item.type as keyof typeof typeLabels] || item.type;
+                  }
+                },
+                { 
+                  key: 'url', 
+                  label: 'URL', 
+                  sortable: true,
+                  render: (item: any) => item.url || '-'
+                },
                 { key: 'description', label: 'Description' },
               ]}
               searchKeys={['name', 'url']}
