@@ -367,6 +367,7 @@ export type Database = {
           description: string
           id: string
           service_id: string
+          severity: string
           status: string
           title: string
           updated_at: string | null
@@ -378,6 +379,7 @@ export type Database = {
           description: string
           id?: string
           service_id: string
+          severity?: string
           status?: string
           title: string
           updated_at?: string | null
@@ -389,6 +391,7 @@ export type Database = {
           description?: string
           id?: string
           service_id?: string
+          severity?: string
           status?: string
           title?: string
           updated_at?: string | null
@@ -468,7 +471,7 @@ export type Database = {
           name: string
           type: Database["public"]["Enums"]["service_type"]
           updated_at: string | null
-          url: string
+          url: string | null
         }
         Insert: {
           created_at?: string | null
@@ -478,7 +481,7 @@ export type Database = {
           name: string
           type?: Database["public"]["Enums"]["service_type"]
           updated_at?: string | null
-          url: string
+          url?: string | null
         }
         Update: {
           created_at?: string | null
@@ -488,7 +491,7 @@ export type Database = {
           name?: string
           type?: Database["public"]["Enums"]["service_type"]
           updated_at?: string | null
-          url?: string
+          url?: string | null
         }
         Relationships: []
       }

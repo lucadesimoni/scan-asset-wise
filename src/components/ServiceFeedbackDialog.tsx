@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Smile, Frown, Meh } from "lucide-react";
+import { Star } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -64,38 +64,23 @@ export function ServiceFeedbackDialog({
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label>How satisfied are you? *</Label>
-            <div className="flex gap-4 justify-center">
-              <Button
-                type="button"
-                variant={rating === 1 ? "default" : "outline"}
-                size="lg"
-                onClick={() => setRating(1)}
-                className="flex flex-col gap-2 h-auto py-4"
-              >
-                <Frown className="h-8 w-8" />
-                <span className="text-xs">Poor</span>
-              </Button>
-              <Button
-                type="button"
-                variant={rating === 3 ? "default" : "outline"}
-                size="lg"
-                onClick={() => setRating(3)}
-                className="flex flex-col gap-2 h-auto py-4"
-              >
-                <Meh className="h-8 w-8" />
-                <span className="text-xs">Okay</span>
-              </Button>
-              <Button
-                type="button"
-                variant={rating === 5 ? "default" : "outline"}
-                size="lg"
-                onClick={() => setRating(5)}
-                className="flex flex-col gap-2 h-auto py-4"
-              >
-                <Smile className="h-8 w-8" />
-                <span className="text-xs">Great</span>
-              </Button>
+            <Label>Rate your satisfaction (1-5 stars) *</Label>
+            <div className="flex gap-2 justify-center">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Button
+                  key={star}
+                  type="button"
+                  variant="ghost"
+                  size="lg"
+                  onClick={() => setRating(star)}
+                  className="p-2"
+                >
+                  <Star
+                    className="h-8 w-8"
+                    fill={rating && star <= rating ? "currentColor" : "none"}
+                  />
+                </Button>
+              ))}
             </div>
           </div>
 
