@@ -5,8 +5,10 @@ import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, ArrowLeft, ExternalLink, MapPin, Package } from 'lucide-react';
+import { Loader2, ArrowLeft, ExternalLink, MapPin, Package, MessageSquare, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { ServiceFeedbackDialog } from '@/components/ServiceFeedbackDialog';
+import { ServiceDefectDialog } from '@/components/ServiceDefectDialog';
 
 interface Asset {
   id: string;
@@ -31,10 +33,12 @@ interface Asset {
 }
 
 interface Service {
+  id: string;
   name: string;
   description: string;
   url: string;
   icon: string;
+  type: 'link' | 'feedback' | 'defect';
 }
 
 const AssetView = () => {
@@ -46,6 +50,9 @@ const AssetView = () => {
   const [loading, setLoading] = useState(true);
   const [asset, setAsset] = useState<Asset | null>(null);
   const [services, setServices] = useState<Service[]>([]);
+  const [feedbackDialogOpen, setFeedbackDialogOpen] = useState(false);
+  const [defectDialogOpen, setDefectDialogOpen] = useState(false);
+  const [selectedService, setSelectedService] = useState<Service | null>(null);
 
   // Check authentication - redirect to login if not authenticated
   useEffect(() => {
@@ -120,7 +127,7 @@ const AssetView = () => {
       const { data: assetServices } = await supabase
         .from('asset_services')
         .select(`
-          services(name, description, url, icon)
+          services(id, name, description, url, icon, type)
         `)
         .eq('asset_id', assetId);
 
@@ -136,7 +143,7 @@ const AssetView = () => {
         const { data } = await supabase
           .from('class_services')
           .select(`
-            services(name, description, url, icon)
+            services(id, name, description, url, icon, type)
           `)
           .eq('asset_class_id', classData.id);
         
@@ -150,7 +157,7 @@ const AssetView = () => {
       ].filter(Boolean);
 
       const uniqueServices = Array.from(
-        new Map(allServices.map(s => [s.url, s])).values()
+        new Map(allServices.map(s => [s.id, s])).values()
       );
 
       setServices(uniqueServices as Service[]);
@@ -263,20 +270,32 @@ const AssetView = () => {
             <CardHeader>
               <CardTitle>Available Services</CardTitle>
               <CardDescription>
-                Access documentation, maintenance portals, and other resources
+                Access documentation, provide feedback, or report issues
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid gap-3 md:grid-cols-2">
-                {services.map((service, index) => (
+                {services.map((service) => (
                   <Button
-                    key={index}
+                    key={service.id}
                     variant="outline"
                     className="justify-start h-auto py-3 px-4 whitespace-normal"
-                    onClick={() => window.open(service.url, '_blank')}
+                    onClick={() => {
+                      if (service.type === 'link' && service.url) {
+                        window.open(service.url, '_blank');
+                      } else if (service.type === 'feedback') {
+                        setSelectedService(service);
+                        setFeedbackDialogOpen(true);
+                      } else if (service.type === 'defect') {
+                        setSelectedService(service);
+                        setDefectDialogOpen(true);
+                      }
+                    }}
                   >
                     <div className="flex items-start gap-3 w-full text-left">
-                      <ExternalLink className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
+                      {service.type === 'link' && <ExternalLink className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />}
+                      {service.type === 'feedback' && <MessageSquare className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />}
+                      {service.type === 'defect' && <AlertCircle className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />}
                       <div className="flex-1 min-w-0">
                         <div className="font-semibold text-sm break-words">{service.name}</div>
                         {service.description && (
@@ -293,6 +312,25 @@ const AssetView = () => {
           </Card>
         )}
       </div>
+
+      {selectedService && asset && (
+        <>
+          <ServiceFeedbackDialog
+            open={feedbackDialogOpen}
+            onOpenChange={setFeedbackDialogOpen}
+            serviceId={selectedService.id}
+            assetId={asset.id}
+            serviceName={selectedService.name}
+          />
+          <ServiceDefectDialog
+            open={defectDialogOpen}
+            onOpenChange={setDefectDialogOpen}
+            serviceId={selectedService.id}
+            assetId={asset.id}
+            serviceName={selectedService.name}
+          />
+        </>
+      )}
     </div>
   );
 };

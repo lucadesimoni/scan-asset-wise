@@ -360,6 +360,105 @@ export type Database = {
           },
         ]
       }
+      service_defects: {
+        Row: {
+          asset_id: string
+          created_at: string | null
+          description: string
+          id: string
+          service_id: string
+          status: string
+          title: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          asset_id: string
+          created_at?: string | null
+          description: string
+          id?: string
+          service_id: string
+          status?: string
+          title: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          asset_id?: string
+          created_at?: string | null
+          description?: string
+          id?: string
+          service_id?: string
+          status?: string
+          title?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_defects_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: false
+            referencedRelation: "assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_defects_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_feedback: {
+        Row: {
+          asset_id: string
+          comment: string | null
+          created_at: string | null
+          id: string
+          rating: number
+          service_id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          asset_id: string
+          comment?: string | null
+          created_at?: string | null
+          id?: string
+          rating: number
+          service_id: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          asset_id?: string
+          comment?: string | null
+          created_at?: string | null
+          id?: string
+          rating?: number
+          service_id?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_feedback_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: false
+            referencedRelation: "assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_feedback_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       services: {
         Row: {
           created_at: string | null
@@ -367,6 +466,7 @@ export type Database = {
           icon: string | null
           id: string
           name: string
+          type: Database["public"]["Enums"]["service_type"]
           updated_at: string | null
           url: string
         }
@@ -376,6 +476,7 @@ export type Database = {
           icon?: string | null
           id?: string
           name: string
+          type?: Database["public"]["Enums"]["service_type"]
           updated_at?: string | null
           url: string
         }
@@ -385,6 +486,7 @@ export type Database = {
           icon?: string | null
           id?: string
           name?: string
+          type?: Database["public"]["Enums"]["service_type"]
           updated_at?: string | null
           url?: string
         }
@@ -467,6 +569,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "configurator" | "viewer"
+      service_type: "link" | "feedback" | "defect"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -595,6 +698,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "configurator", "viewer"],
+      service_type: ["link", "feedback", "defect"],
     },
   },
 } as const
