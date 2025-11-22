@@ -50,6 +50,9 @@ export function ServiceFeedbackDialog({
       onOpenChange(false);
       setRating(null);
       setComment("");
+      
+      // Reload to refresh the average score
+      window.location.reload();
     },
     onError: (error) => {
       toast.error("Failed to submit feedback: " + error.message);
