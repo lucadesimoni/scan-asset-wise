@@ -325,7 +325,7 @@ const AssetView = () => {
           <CardHeader>
             <div className="flex items-start justify-between">
               <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
+                <div className="flex items-center gap-2 mb-2 flex-wrap">
                   <Package className="h-6 w-6 text-primary" />
                   <Badge variant="secondary">{asset.uid}</Badge>
                   {openDefects.length > 0 && (
@@ -334,6 +334,19 @@ const AssetView = () => {
                       {openDefects.length} Open Defect{openDefects.length > 1 ? 's' : ''}
                     </Badge>
                   )}
+                  {feedbackAverages.length > 0 && (() => {
+                    const totalRating = feedbackAverages.reduce((sum, fa) => sum + (fa.average * fa.count), 0);
+                    const totalCount = feedbackAverages.reduce((sum, fa) => sum + fa.count, 0);
+                    const overallAverage = totalRating / totalCount;
+                    return (
+                      <Badge variant="outline" className="flex items-center gap-1">
+                        <Star className="h-3 w-3 fill-yellow-500 text-yellow-500" />
+                        <span className="text-yellow-700 dark:text-yellow-400">
+                          {overallAverage.toFixed(1)} ({totalCount})
+                        </span>
+                      </Badge>
+                    );
+                  })()}
                 </div>
                 <CardTitle className="text-3xl mb-2">{asset.name}</CardTitle>
                 {asset.description && (
