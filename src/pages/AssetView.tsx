@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, ArrowLeft, ExternalLink, MapPin, Package, MessageSquare, AlertCircle } from 'lucide-react';
+import { Loader2, ArrowLeft, ExternalLink, MapPin, Package, MessageSquare, AlertCircle, Star, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ServiceFeedbackDialog } from '@/components/ServiceFeedbackDialog';
 import { ServiceDefectDialog } from '@/components/ServiceDefectDialog';
@@ -41,6 +41,19 @@ interface Service {
   type: 'link' | 'feedback' | 'defect';
 }
 
+interface Defect {
+  id: string;
+  title: string;
+  severity: string;
+  status: string;
+}
+
+interface FeedbackAverage {
+  serviceId: string;
+  average: number;
+  count: number;
+}
+
 const AssetView = () => {
   const { uid } = useParams<{ uid: string }>();
   const navigate = useNavigate();
@@ -53,6 +66,9 @@ const AssetView = () => {
   const [feedbackDialogOpen, setFeedbackDialogOpen] = useState(false);
   const [defectDialogOpen, setDefectDialogOpen] = useState(false);
   const [selectedService, setSelectedService] = useState<Service | null>(null);
+  const [feedbackAverages, setFeedbackAverages] = useState<FeedbackAverage[]>([]);
+  const [openDefects, setOpenDefects] = useState<Defect[]>([]);
+  const [userRole, setUserRole] = useState<string | null>(null);
 
   // Check authentication - redirect to login if not authenticated
   useEffect(() => {
@@ -66,8 +82,21 @@ const AssetView = () => {
   useEffect(() => {
     if (uid && user) {
       fetchAsset();
+      fetchUserRole();
     }
   }, [uid, user]);
+
+  const fetchUserRole = async () => {
+    if (!user) return;
+    
+    const { data } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    
+    setUserRole(data?.role || null);
+  };
 
   const fetchAsset = async () => {
     try {
@@ -110,6 +139,10 @@ const AssetView = () => {
 
       // Fetch services for this asset
       await fetchServices(assetData.id, assetData.asset_classes?.name);
+      
+      // Fetch feedback and defects
+      await fetchFeedbackAverages(assetData.id);
+      await fetchOpenDefects(assetData.id);
     } catch (error: any) {
       toast({
         title: "Error",
@@ -166,6 +199,85 @@ const AssetView = () => {
     }
   };
 
+  const fetchFeedbackAverages = async (assetId: string) => {
+    try {
+      const { data } = await supabase
+        .from('service_feedback')
+        .select('service_id, rating')
+        .eq('asset_id', assetId);
+
+      if (!data) return;
+
+      // Calculate averages per service
+      const serviceMap = new Map<string, { total: number; count: number }>();
+      
+      data.forEach(feedback => {
+        const current = serviceMap.get(feedback.service_id) || { total: 0, count: 0 };
+        serviceMap.set(feedback.service_id, {
+          total: current.total + feedback.rating,
+          count: current.count + 1
+        });
+      });
+
+      const averages: FeedbackAverage[] = Array.from(serviceMap.entries()).map(([serviceId, stats]) => ({
+        serviceId,
+        average: stats.total / stats.count,
+        count: stats.count
+      }));
+
+      setFeedbackAverages(averages);
+    } catch (error) {
+      console.error('Error fetching feedback:', error);
+    }
+  };
+
+  const fetchOpenDefects = async (assetId: string) => {
+    try {
+      const { data } = await supabase
+        .from('service_defects')
+        .select('id, title, severity, status')
+        .eq('asset_id', assetId)
+        .eq('status', 'open');
+
+      setOpenDefects(data || []);
+    } catch (error) {
+      console.error('Error fetching defects:', error);
+    }
+  };
+
+  const markDefectAsFixed = async (defectId: string) => {
+    try {
+      const { error } = await supabase
+        .from('service_defects')
+        .update({ status: 'resolved' })
+        .eq('id', defectId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Defect resolved",
+        description: "The defect has been marked as fixed.",
+      });
+
+      // Refresh defects
+      if (asset) {
+        await fetchOpenDefects(asset.id);
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const getFeedbackAverage = (serviceId: string) => {
+    return feedbackAverages.find(fa => fa.serviceId === serviceId);
+  };
+
+  const isConfiguratorOrAdmin = userRole === 'admin' || userRole === 'configurator';
+
   if (authLoading || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-subtle">
@@ -216,6 +328,12 @@ const AssetView = () => {
                 <div className="flex items-center gap-2 mb-2">
                   <Package className="h-6 w-6 text-primary" />
                   <Badge variant="secondary">{asset.uid}</Badge>
+                  {openDefects.length > 0 && (
+                    <Badge variant="destructive" className="flex items-center gap-1">
+                      <AlertCircle className="h-3 w-3" />
+                      {openDefects.length} Open Defect{openDefects.length > 1 ? 's' : ''}
+                    </Badge>
+                  )}
                 </div>
                 <CardTitle className="text-3xl mb-2">{asset.name}</CardTitle>
                 {asset.description && (
@@ -262,6 +380,38 @@ const AssetView = () => {
                 </div>
               </div>
             )}
+
+            {openDefects.length > 0 && (
+              <div>
+                <h3 className="font-semibold text-sm text-muted-foreground mb-2 flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4" />
+                  Open Defects
+                </h3>
+                <div className="space-y-2">
+                  {openDefects.map((defect) => (
+                    <div key={defect.id} className="flex items-center justify-between p-2 bg-destructive/10 rounded-md">
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">{defect.title}</p>
+                        <Badge variant="outline" className="text-xs mt-1">
+                          {defect.severity}
+                        </Badge>
+                      </div>
+                      {isConfiguratorOrAdmin && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => markDefectAsFixed(defect.id)}
+                          className="ml-2"
+                        >
+                          <X className="h-4 w-4" />
+                          Mark Fixed
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -297,7 +447,23 @@ const AssetView = () => {
                       {service.type === 'feedback' && <MessageSquare className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />}
                       {service.type === 'defect' && <AlertCircle className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />}
                       <div className="flex-1 min-w-0">
-                        <div className="font-semibold text-sm break-words">{service.name}</div>
+                        <div className="font-semibold text-sm break-words flex items-center gap-2">
+                          {service.name}
+                          {service.type === 'feedback' && (() => {
+                            const avg = getFeedbackAverage(service.id);
+                            if (avg) {
+                              return (
+                                <span className="inline-flex items-center gap-1 text-xs font-normal">
+                                  <Star className="h-3 w-3 fill-yellow-500 text-yellow-500" />
+                                  <span className="text-yellow-700 dark:text-yellow-400">
+                                    {avg.average.toFixed(1)} ({avg.count})
+                                  </span>
+                                </span>
+                              );
+                            }
+                            return null;
+                          })()}
+                        </div>
                         {service.description && (
                           <div className="text-xs text-muted-foreground mt-0.5 break-words">
                             {service.description}

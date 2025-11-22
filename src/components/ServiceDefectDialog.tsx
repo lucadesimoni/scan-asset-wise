@@ -69,6 +69,9 @@ export function ServiceDefectDialog({
       queryClient.invalidateQueries({ queryKey: ["service-defects"] });
       onOpenChange(false);
       form.reset();
+      
+      // Reload to refresh the defect badge
+      window.location.reload();
     },
     onError: (error) => {
       toast.error("Failed to report defect: " + error.message);
