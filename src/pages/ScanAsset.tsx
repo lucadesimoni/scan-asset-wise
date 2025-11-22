@@ -61,10 +61,10 @@ const ScanAsset = () => {
         aspectRatio: 1.0,
       };
 
-      // Use facingMode constraint instead of specific camera ID
-      // This is more reliable on mobile devices
+      // Let the browser ask the user to select which camera to use
+      // This prevents the wrong camera from opening on devices like iPhone
       await scannerRef.current.start(
-        { facingMode: "environment" },
+        { facingMode: { ideal: "environment" } },
         config,
         (decodedText) => {
           handleScanSuccess(decodedText);
