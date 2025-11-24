@@ -36,6 +36,7 @@ interface DataTableProps<T> {
   selectedItems?: T[];
   onSelectionChange?: (items: T[]) => void;
   bulkActions?: React.ReactNode;
+  onFiltersChange?: (filters: Record<string, string[]>) => void;
 }
 
 export function DataTable<T extends { id: string }>({
@@ -49,6 +50,7 @@ export function DataTable<T extends { id: string }>({
   selectedItems = [],
   onSelectionChange,
   bulkActions,
+  onFiltersChange,
 }: DataTableProps<T>) {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortColumn, setSortColumn] = useState<keyof T | string | null>(null);
@@ -88,30 +90,35 @@ export function DataTable<T extends { id: string }>({
       const currentValues = prev[columnKey] || [];
       const isSelected = currentValues.includes(value);
       
+      let newFilters;
       if (isSelected) {
         // Remove value from array
         const newValues = currentValues.filter(v => v !== value);
         if (newValues.length === 0) {
-          const newFilters = { ...prev };
+          newFilters = { ...prev };
           delete newFilters[columnKey];
-          return newFilters;
+        } else {
+          newFilters = {
+            ...prev,
+            [columnKey]: newValues
+          };
         }
-        return {
-          ...prev,
-          [columnKey]: newValues
-        };
       } else {
         // Add value to array
-        return {
+        newFilters = {
           ...prev,
           [columnKey]: [...currentValues, value]
         };
       }
+      
+      onFiltersChange?.(newFilters);
+      return newFilters;
     });
   };
 
   const clearFilters = () => {
     setFilters({});
+    onFiltersChange?.({});
   };
 
   const activeFilterCount = Object.keys(filters).filter(key => filters[key] && filters[key].length > 0).length;
