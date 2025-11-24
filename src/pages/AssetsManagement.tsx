@@ -3,8 +3,10 @@ import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Plus, Download, Eye } from 'lucide-react';
+import { ArrowLeft, Plus, Download, Eye, Printer } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DataTable } from '@/components/DataTable';
 import { AssetEditDialog } from '@/components/AssetEditDialog';
 import { supabase } from '@/integrations/supabase/client';
@@ -36,6 +38,11 @@ const AssetsManagement = () => {
     open: false, 
     asset: null 
   });
+  const [printDialog, setPrintDialog] = useState<{ open: boolean; assets: any[] }>({ 
+    open: false, 
+    assets: [] 
+  });
+  const [printSize, setPrintSize] = useState<string>('medium');
 
   if (!hasRole('admin') && !hasRole('configurator')) {
     navigate('/');
@@ -285,6 +292,83 @@ const AssetsManagement = () => {
     regenerateQRCodes.mutate(selectedAssets);
   };
 
+  const getSizeInPixels = (size: string): number => {
+    switch (size) {
+      case 'small': return 200;
+      case 'medium': return 400;
+      case 'large': return 600;
+      case 'xlarge': return 800;
+      default: return 400;
+    }
+  };
+
+  const handlePrint = async (assets: any[]) => {
+    const size = getSizeInPixels(printSize);
+    
+    // Create a hidden container for printing
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      toast({ 
+        title: 'Print blocked',
+        description: 'Please allow pop-ups to print QR codes',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    // Generate QR codes at the selected size
+    const qrCodesHtml = await Promise.all(
+      assets.map(async (asset) => {
+        const url = generateAssetUrl(asset.uid);
+        const qrCode = await generateQRCode(url, size);
+        return `
+          <div style="page-break-inside: avoid; margin-bottom: 40px; text-align: center;">
+            <img src="${qrCode}" alt="QR Code for ${asset.name}" style="display: block; margin: 0 auto;" />
+            <div style="margin-top: 16px; font-size: 14px; font-weight: 600;">${asset.name}</div>
+            <div style="margin-top: 8px; font-size: 12px; font-family: monospace; color: #666;">${asset.uid}</div>
+          </div>
+        `;
+      })
+    );
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Print QR Codes</title>
+          <style>
+            @media print {
+              @page { margin: 1cm; }
+              body { margin: 0; padding: 20px; }
+            }
+            body {
+              font-family: system-ui, -apple-system, sans-serif;
+              padding: 20px;
+            }
+          </style>
+        </head>
+        <body>
+          ${qrCodesHtml.join('')}
+          <script>
+            window.onload = function() {
+              window.print();
+              setTimeout(() => window.close(), 100);
+            };
+          </script>
+        </body>
+      </html>
+    `);
+    
+    printWindow.document.close();
+    setPrintDialog({ open: false, assets: [] });
+    setSelectedAssets([]);
+    
+    toast({ 
+      title: 'Print dialog opened',
+      description: `Printing ${assets.length} QR code(s)`
+    });
+  };
+
   return (
     <div className="min-h-screen bg-gradient-subtle">
       <header className="bg-card border-b border-border shadow-card">
@@ -342,7 +426,7 @@ const AssetsManagement = () => {
               selectedItems={selectedAssets}
               onSelectionChange={setSelectedAssets}
               bulkActions={
-                <div className="flex gap-2">
+                <div className="flex gap-2 flex-wrap">
                   <Button 
                     onClick={handleRegenerateQRCodes} 
                     size="sm"
@@ -351,6 +435,14 @@ const AssetsManagement = () => {
                   >
                     <Plus className="mr-2 h-4 w-4" />
                     {regenerateQRCodes.isPending ? 'Regenerating...' : 'Regenerate QR Codes'}
+                  </Button>
+                  <Button 
+                    onClick={() => setPrintDialog({ open: true, assets: selectedAssets })} 
+                    size="sm"
+                    variant="outline"
+                  >
+                    <Printer className="mr-2 h-4 w-4" />
+                    Print Selected QR Codes
                   </Button>
                   <Button onClick={downloadMultipleQRCodes} size="sm">
                     <Download className="mr-2 h-4 w-4" />
@@ -368,6 +460,14 @@ const AssetsManagement = () => {
                       title="View QR Code"
                     >
                       <Eye className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setPrintDialog({ open: true, assets: [item] })}
+                      title="Print QR Code"
+                    >
+                      <Printer className="h-4 w-4" />
                     </Button>
                     <Button
                       variant="ghost"
@@ -421,6 +521,40 @@ const AssetsManagement = () => {
                   </div>
                 </>
               )}
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={printDialog.open} onOpenChange={(open) => setPrintDialog({ open, assets: [] })}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Print QR Codes</DialogTitle>
+            </DialogHeader>
+            <div className="flex flex-col gap-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="print-size">QR Code Size</Label>
+                <Select value={printSize} onValueChange={setPrintSize}>
+                  <SelectTrigger id="print-size">
+                    <SelectValue placeholder="Select size" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="small">Small (200px)</SelectItem>
+                    <SelectItem value="medium">Medium (400px)</SelectItem>
+                    <SelectItem value="large">Large (600px)</SelectItem>
+                    <SelectItem value="xlarge">Extra Large (800px)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="text-sm text-muted-foreground">
+                {printDialog.assets.length === 1 
+                  ? `Printing QR code for: ${printDialog.assets[0]?.name}`
+                  : `Printing ${printDialog.assets.length} QR codes`
+                }
+              </div>
+              <Button onClick={() => handlePrint(printDialog.assets)} className="w-full">
+                <Printer className="mr-2 h-4 w-4" />
+                Print
+              </Button>
             </div>
           </DialogContent>
         </Dialog>

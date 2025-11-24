@@ -1,9 +1,9 @@
 import QRCode from 'qrcode';
 
-export const generateQRCode = async (text: string): Promise<string> => {
+export const generateQRCode = async (text: string, width: number = 400): Promise<string> => {
   try {
     const qrDataUrl = await QRCode.toDataURL(text, {
-      width: 400,
+      width,
       margin: 2,
       color: {
         dark: '#1e40af', // primary color
