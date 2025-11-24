@@ -63,10 +63,14 @@ const HierarchyManagement = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('buildings')
-        .select('*, sites(name)')
+        .select('*, sites(name, enterprise_id, enterprises(name))')
         .order('name');
       if (error) throw error;
-      return data;
+      // Flatten parent IDs for filtering
+      return data.map((building: any) => ({
+        ...building,
+        enterprise_id: building.sites?.enterprise_id || null,
+      }));
     },
   });
 
@@ -75,10 +79,15 @@ const HierarchyManagement = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('floors')
-        .select('*, buildings(name)')
+        .select('*, buildings(name, site_id, sites(name, enterprise_id, enterprises(name)))')
         .order('level');
       if (error) throw error;
-      return data;
+      // Flatten parent IDs for filtering
+      return data.map((floor: any) => ({
+        ...floor,
+        enterprise_id: floor.buildings?.sites?.enterprise_id || null,
+        site_id: floor.buildings?.site_id || null,
+      }));
     },
   });
 
@@ -87,10 +96,16 @@ const HierarchyManagement = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('areas')
-        .select('*, floors(name)')
+        .select('*, floors(name, building_id, buildings(name, site_id, sites(name, enterprise_id, enterprises(name))))')
         .order('name');
       if (error) throw error;
-      return data;
+      // Flatten parent IDs for filtering
+      return data.map((area: any) => ({
+        ...area,
+        enterprise_id: area.floors?.buildings?.sites?.enterprise_id || null,
+        site_id: area.floors?.buildings?.site_id || null,
+        building_id: area.floors?.building_id || null,
+      }));
     },
   });
 
@@ -767,12 +782,20 @@ const HierarchyManagement = () => {
                     { key: 'code', label: 'Code', sortable: true },
                     { key: 'name', label: 'Name', sortable: true },
                     { 
+                      key: 'enterprise_id', 
+                      label: 'Enterprise',
+                      sortable: true,
+                      filterable: true,
+                      filterOptions: enterprises.map(e => ({ label: e.name, value: e.id })),
+                      render: (item: any) => item.sites?.enterprises?.name || '-'
+                    },
+                    { 
                       key: 'site_id', 
                       label: 'Site',
                       sortable: true,
                       filterable: true,
                       filterOptions: sites.map(s => ({ label: s.name, value: s.id })),
-                      render: (item) => item.sites?.name || '-'
+                      render: (item: any) => item.sites?.name || '-'
                     },
                     { 
                       key: 'google_position_link', 
@@ -891,12 +914,28 @@ const HierarchyManagement = () => {
                     { key: 'name', label: 'Name', sortable: true },
                     { key: 'level', label: 'Level', sortable: true },
                     { 
+                      key: 'enterprise_id', 
+                      label: 'Enterprise',
+                      sortable: true,
+                      filterable: true,
+                      filterOptions: enterprises.map(e => ({ label: e.name, value: e.id })),
+                      render: (item: any) => item.buildings?.sites?.enterprises?.name || '-'
+                    },
+                    { 
+                      key: 'site_id', 
+                      label: 'Site',
+                      sortable: true,
+                      filterable: true,
+                      filterOptions: sites.map(s => ({ label: s.name, value: s.id })),
+                      render: (item: any) => item.buildings?.sites?.name || '-'
+                    },
+                    { 
                       key: 'building_id', 
                       label: 'Building',
                       sortable: true,
                       filterable: true,
                       filterOptions: buildings.map(b => ({ label: b.name, value: b.id })),
-                      render: (item) => item.buildings?.name || '-'
+                      render: (item: any) => item.buildings?.name || '-'
                     },
                     { 
                       key: 'google_position_link', 
@@ -1005,12 +1044,36 @@ const HierarchyManagement = () => {
                     { key: 'code', label: 'Code', sortable: true },
                     { key: 'name', label: 'Name', sortable: true },
                     { 
+                      key: 'enterprise_id', 
+                      label: 'Enterprise',
+                      sortable: true,
+                      filterable: true,
+                      filterOptions: enterprises.map(e => ({ label: e.name, value: e.id })),
+                      render: (item: any) => item.floors?.buildings?.sites?.enterprises?.name || '-'
+                    },
+                    { 
+                      key: 'site_id', 
+                      label: 'Site',
+                      sortable: true,
+                      filterable: true,
+                      filterOptions: sites.map(s => ({ label: s.name, value: s.id })),
+                      render: (item: any) => item.floors?.buildings?.sites?.name || '-'
+                    },
+                    { 
+                      key: 'building_id', 
+                      label: 'Building',
+                      sortable: true,
+                      filterable: true,
+                      filterOptions: buildings.map(b => ({ label: b.name, value: b.id })),
+                      render: (item: any) => item.floors?.buildings?.name || '-'
+                    },
+                    { 
                       key: 'floor_id', 
                       label: 'Floor',
                       sortable: true,
                       filterable: true,
                       filterOptions: floors.map(f => ({ label: f.name, value: f.id })),
-                      render: (item) => item.floors?.name || '-'
+                      render: (item: any) => item.floors?.name || '-'
                     },
                     { 
                       key: 'google_position_link', 
