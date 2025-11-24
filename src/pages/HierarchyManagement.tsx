@@ -30,6 +30,7 @@ const HierarchyManagement = () => {
   const queryClient = useQueryClient();
   const [openDialog, setOpenDialog] = useState<string | null>(null);
   const [formData, setFormData] = useState<any>({});
+  const [activeFilters, setActiveFilters] = useState<Record<string, Record<string, string[]>>>({});
 
   if (!hasRole('admin') && !hasRole('configurator')) {
     navigate('/');
@@ -612,11 +613,16 @@ const HierarchyManagement = () => {
                             <SelectValue placeholder="Select enterprise" />
                           </SelectTrigger>
                           <SelectContent>
-                            {enterprises.map((ent) => (
-                              <SelectItem key={ent.id} value={ent.id}>
-                                {ent.name}
-                              </SelectItem>
-                            ))}
+                            {enterprises
+                              .filter(ent => {
+                                const filters = activeFilters['sites']?.['enterprise_id'];
+                                return !filters?.length || filters.includes(ent.id);
+                              })
+                              .map((ent) => (
+                                <SelectItem key={ent.id} value={ent.id}>
+                                  {ent.name}
+                                </SelectItem>
+                              ))}
                           </SelectContent>
                         </Select>
                       </div>
@@ -692,6 +698,7 @@ const HierarchyManagement = () => {
                     },
                   ]}
                   searchKeys={['name', 'code']}
+                  onFiltersChange={(filters) => setActiveFilters(prev => ({ ...prev, sites: filters }))}
                   onEdit={(item) => {
                     setFormData({
                       ...item,
@@ -735,11 +742,19 @@ const HierarchyManagement = () => {
                             <SelectValue placeholder="Select site" />
                           </SelectTrigger>
                           <SelectContent>
-                            {sites.map((site) => (
-                              <SelectItem key={site.id} value={site.id}>
-                                {site.name}
-                              </SelectItem>
-                            ))}
+                            {sites
+                              .filter(site => {
+                                const enterpriseFilters = activeFilters['buildings']?.['enterprise_id'];
+                                const siteFilters = activeFilters['buildings']?.['site_id'];
+                                const matchesEnterprise = !enterpriseFilters?.length || enterpriseFilters.includes(site.enterprise_id);
+                                const matchesSite = !siteFilters?.length || siteFilters.includes(site.id);
+                                return matchesEnterprise && matchesSite;
+                              })
+                              .map((site) => (
+                                <SelectItem key={site.id} value={site.id}>
+                                  {site.name}
+                                </SelectItem>
+                              ))}
                           </SelectContent>
                         </Select>
                       </div>
@@ -814,6 +829,7 @@ const HierarchyManagement = () => {
                     },
                   ]}
                   searchKeys={['name', 'code']}
+                  onFiltersChange={(filters) => setActiveFilters(prev => ({ ...prev, buildings: filters }))}
                   onEdit={(item) => {
                     setFormData({
                       ...item,
@@ -857,11 +873,21 @@ const HierarchyManagement = () => {
                             <SelectValue placeholder="Select building" />
                           </SelectTrigger>
                           <SelectContent>
-                            {buildings.map((building) => (
-                              <SelectItem key={building.id} value={building.id}>
-                                {building.name}
-                              </SelectItem>
-                            ))}
+                            {buildings
+                              .filter(building => {
+                                const enterpriseFilters = activeFilters['floors']?.['enterprise_id'];
+                                const siteFilters = activeFilters['floors']?.['site_id'];
+                                const buildingFilters = activeFilters['floors']?.['building_id'];
+                                const matchesEnterprise = !enterpriseFilters?.length || enterpriseFilters.includes(building.enterprise_id);
+                                const matchesSite = !siteFilters?.length || siteFilters.includes(building.site_id);
+                                const matchesBuilding = !buildingFilters?.length || buildingFilters.includes(building.id);
+                                return matchesEnterprise && matchesSite && matchesBuilding;
+                              })
+                              .map((building) => (
+                                <SelectItem key={building.id} value={building.id}>
+                                  {building.name}
+                                </SelectItem>
+                              ))}
                           </SelectContent>
                         </Select>
                       </div>
@@ -954,6 +980,7 @@ const HierarchyManagement = () => {
                     },
                   ]}
                   searchKeys={['name', 'code']}
+                  onFiltersChange={(filters) => setActiveFilters(prev => ({ ...prev, floors: filters }))}
                   onEdit={(item) => {
                     setFormData({
                       ...item,
@@ -997,11 +1024,23 @@ const HierarchyManagement = () => {
                             <SelectValue placeholder="Select floor" />
                           </SelectTrigger>
                           <SelectContent>
-                            {floors.map((floor) => (
-                              <SelectItem key={floor.id} value={floor.id}>
-                                {floor.name}
-                              </SelectItem>
-                            ))}
+                            {floors
+                              .filter(floor => {
+                                const enterpriseFilters = activeFilters['areas']?.['enterprise_id'];
+                                const siteFilters = activeFilters['areas']?.['site_id'];
+                                const buildingFilters = activeFilters['areas']?.['building_id'];
+                                const floorFilters = activeFilters['areas']?.['floor_id'];
+                                const matchesEnterprise = !enterpriseFilters?.length || enterpriseFilters.includes(floor.enterprise_id);
+                                const matchesSite = !siteFilters?.length || siteFilters.includes(floor.site_id);
+                                const matchesBuilding = !buildingFilters?.length || buildingFilters.includes(floor.building_id);
+                                const matchesFloor = !floorFilters?.length || floorFilters.includes(floor.id);
+                                return matchesEnterprise && matchesSite && matchesBuilding && matchesFloor;
+                              })
+                              .map((floor) => (
+                                <SelectItem key={floor.id} value={floor.id}>
+                                  {floor.name}
+                                </SelectItem>
+                              ))}
                           </SelectContent>
                         </Select>
                       </div>
@@ -1092,6 +1131,7 @@ const HierarchyManagement = () => {
                     },
                   ]}
                   searchKeys={['name', 'code']}
+                  onFiltersChange={(filters) => setActiveFilters(prev => ({ ...prev, areas: filters }))}
                   onEdit={(item) => {
                     setFormData({
                       ...item,
