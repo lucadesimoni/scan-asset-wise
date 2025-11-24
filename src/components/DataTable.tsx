@@ -53,7 +53,7 @@ export function DataTable<T extends { id: string }>({
   const [searchTerm, setSearchTerm] = useState('');
   const [sortColumn, setSortColumn] = useState<keyof T | string | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
-  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [filters, setFilters] = useState<Record<string, string[]>>({});
 
   const isSelected = (item: T) => selectedItems.some((selected) => selected.id === item.id);
   const isAllSelected = data.length > 0 && data.every((item) => isSelected(item));
@@ -85,16 +85,28 @@ export function DataTable<T extends { id: string }>({
 
   const handleFilterChange = (columnKey: string, value: string) => {
     setFilters(prev => {
-      if (value === prev[columnKey]) {
-        // Toggle off if already selected
-        const newFilters = { ...prev };
-        delete newFilters[columnKey];
-        return newFilters;
+      const currentValues = prev[columnKey] || [];
+      const isSelected = currentValues.includes(value);
+      
+      if (isSelected) {
+        // Remove value from array
+        const newValues = currentValues.filter(v => v !== value);
+        if (newValues.length === 0) {
+          const newFilters = { ...prev };
+          delete newFilters[columnKey];
+          return newFilters;
+        }
+        return {
+          ...prev,
+          [columnKey]: newValues
+        };
+      } else {
+        // Add value to array
+        return {
+          ...prev,
+          [columnKey]: [...currentValues, value]
+        };
       }
-      return {
-        ...prev,
-        [columnKey]: value
-      };
     });
   };
 
@@ -102,7 +114,7 @@ export function DataTable<T extends { id: string }>({
     setFilters({});
   };
 
-  const activeFilterCount = Object.keys(filters).filter(key => filters[key]).length;
+  const activeFilterCount = Object.keys(filters).filter(key => filters[key] && filters[key].length > 0).length;
 
   let processedData = data.filter((item) => {
     // Apply search filter
@@ -118,10 +130,10 @@ export function DataTable<T extends { id: string }>({
     }
     
     // Apply column filters
-    for (const [columnKey, filterValue] of Object.entries(filters)) {
-      if (filterValue && filterValue !== 'all') {
+    for (const [columnKey, filterValues] of Object.entries(filters)) {
+      if (filterValues && filterValues.length > 0) {
         const itemValue = item[columnKey as keyof T];
-        if (String(itemValue) !== filterValue) {
+        if (!filterValues.includes(String(itemValue))) {
           return false;
         }
       }
@@ -209,7 +221,7 @@ export function DataTable<T extends { id: string }>({
                             <div key={option.value} className="flex items-center space-x-2">
                               <Checkbox
                                 id={`${String(column.key)}-${option.value}`}
-                                checked={filters[String(column.key)] === option.value}
+                                checked={(filters[String(column.key)] || []).includes(option.value)}
                                 onCheckedChange={() => handleFilterChange(String(column.key), option.value)}
                               />
                               <label
@@ -241,19 +253,21 @@ export function DataTable<T extends { id: string }>({
         
         {activeFilterCount > 0 && (
           <div className="flex gap-2 flex-wrap">
-            {Object.entries(filters).map(([columnKey, value]) => {
+            {Object.entries(filters).flatMap(([columnKey, values]) => {
               const column = columns.find(col => String(col.key) === columnKey);
-              const option = column?.filterOptions?.find(opt => opt.value === value);
-              if (!option) return null;
-              return (
-                <Badge key={columnKey} variant="secondary" className="gap-1">
-                  {column?.label}: {option.label}
-                  <X
-                    className="h-3 w-3 cursor-pointer"
-                    onClick={() => handleFilterChange(columnKey, value)}
-                  />
-                </Badge>
-              );
+              return values.map(value => {
+                const option = column?.filterOptions?.find(opt => opt.value === value);
+                if (!option) return null;
+                return (
+                  <Badge key={`${columnKey}-${value}`} variant="secondary" className="gap-1">
+                    {column?.label}: {option.label}
+                    <X
+                      className="h-3 w-3 cursor-pointer"
+                      onClick={() => handleFilterChange(columnKey, value)}
+                    />
+                  </Badge>
+                );
+              });
             })}
           </div>
         )}
