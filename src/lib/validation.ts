@@ -46,6 +46,12 @@ export const enterpriseSchema = z.object({
     .refine(val => val === null || val.length <= 1000, {
       message: 'Description must be less than 1000 characters'
     }),
+  google_position_link: z.string()
+    .transform(val => val === '' ? null : val)
+    .nullable()
+    .refine(val => val === null || val.length <= 500, {
+      message: 'Google position link must be less than 500 characters'
+    }),
 });
 
 export const siteSchema = z.object({
@@ -65,6 +71,12 @@ export const siteSchema = z.object({
     }),
   enterprise_id: z.string()
     .uuid({ message: 'Must select a valid enterprise' }),
+  google_position_link: z.string()
+    .transform(val => val === '' ? null : val)
+    .nullable()
+    .refine(val => val === null || val.length <= 500, {
+      message: 'Google position link must be less than 500 characters'
+    }),
 });
 
 export const buildingSchema = z.object({
@@ -78,6 +90,12 @@ export const buildingSchema = z.object({
     .max(50, { message: 'Code must be less than 50 characters' }),
   site_id: z.string()
     .uuid({ message: 'Must select a valid site' }),
+  google_position_link: z.string()
+    .transform(val => val === '' ? null : val)
+    .nullable()
+    .refine(val => val === null || val.length <= 500, {
+      message: 'Google position link must be less than 500 characters'
+    }),
 });
 
 export const floorSchema = z.object({
@@ -96,6 +114,12 @@ export const floorSchema = z.object({
   ]),
   building_id: z.string()
     .uuid({ message: 'Must select a valid building' }),
+  google_position_link: z.string()
+    .transform(val => val === '' ? null : val)
+    .nullable()
+    .refine(val => val === null || val.length <= 500, {
+      message: 'Google position link must be less than 500 characters'
+    }),
 });
 
 export const areaSchema = z.object({
@@ -109,6 +133,12 @@ export const areaSchema = z.object({
     .max(50, { message: 'Code must be less than 50 characters' }),
   floor_id: z.string()
     .uuid({ message: 'Must select a valid floor' }),
+  google_position_link: z.string()
+    .transform(val => val === '' ? null : val)
+    .nullable()
+    .refine(val => val === null || val.length <= 500, {
+      message: 'Google position link must be less than 500 characters'
+    }),
 });
 
 // Asset Classes validation

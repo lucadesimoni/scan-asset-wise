@@ -19,6 +19,7 @@ export type Database = {
           code: string
           created_at: string | null
           floor_id: string
+          google_position_link: string | null
           id: string
           name: string
           updated_at: string | null
@@ -27,6 +28,7 @@ export type Database = {
           code: string
           created_at?: string | null
           floor_id: string
+          google_position_link?: string | null
           id?: string
           name: string
           updated_at?: string | null
@@ -35,6 +37,7 @@ export type Database = {
           code?: string
           created_at?: string | null
           floor_id?: string
+          google_position_link?: string | null
           id?: string
           name?: string
           updated_at?: string | null
@@ -215,6 +218,7 @@ export type Database = {
         Row: {
           code: string
           created_at: string | null
+          google_position_link: string | null
           id: string
           key: string | null
           name: string
@@ -224,6 +228,7 @@ export type Database = {
         Insert: {
           code: string
           created_at?: string | null
+          google_position_link?: string | null
           id?: string
           key?: string | null
           name: string
@@ -233,6 +238,7 @@ export type Database = {
         Update: {
           code?: string
           created_at?: string | null
+          google_position_link?: string | null
           id?: string
           key?: string | null
           name?: string
@@ -300,6 +306,7 @@ export type Database = {
           code: string
           created_at: string | null
           description: string | null
+          google_position_link: string | null
           id: string
           name: string
           updated_at: string | null
@@ -308,6 +315,7 @@ export type Database = {
           code: string
           created_at?: string | null
           description?: string | null
+          google_position_link?: string | null
           id?: string
           name: string
           updated_at?: string | null
@@ -316,6 +324,7 @@ export type Database = {
           code?: string
           created_at?: string | null
           description?: string | null
+          google_position_link?: string | null
           id?: string
           name?: string
           updated_at?: string | null
@@ -327,6 +336,7 @@ export type Database = {
           building_id: string
           code: string
           created_at: string | null
+          google_position_link: string | null
           id: string
           level: number | null
           name: string
@@ -336,6 +346,7 @@ export type Database = {
           building_id: string
           code: string
           created_at?: string | null
+          google_position_link?: string | null
           id?: string
           level?: number | null
           name: string
@@ -345,6 +356,7 @@ export type Database = {
           building_id?: string
           code?: string
           created_at?: string | null
+          google_position_link?: string | null
           id?: string
           level?: number | null
           name?: string
@@ -501,6 +513,7 @@ export type Database = {
           code: string
           created_at: string | null
           enterprise_id: string
+          google_position_link: string | null
           id: string
           key: string | null
           name: string
@@ -511,6 +524,7 @@ export type Database = {
           code: string
           created_at?: string | null
           enterprise_id: string
+          google_position_link?: string | null
           id?: string
           key?: string | null
           name: string
@@ -521,6 +535,7 @@ export type Database = {
           code?: string
           created_at?: string | null
           enterprise_id?: string
+          google_position_link?: string | null
           id?: string
           key?: string | null
           name?: string

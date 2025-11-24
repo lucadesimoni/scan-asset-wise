@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { ArrowLeft, Plus, ExternalLink } from 'lucide-react';
 import { DataTable } from '@/components/DataTable';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -97,7 +97,7 @@ const HierarchyManagement = () => {
   // Create mutations for each level
   const createEnterprise = useMutation({
     mutationFn: async (data: any) => {
-      const validated = enterpriseSchema.parse(data) as { name: string; code: string; description?: string | null };
+      const validated = enterpriseSchema.parse(data) as { name: string; code: string; description?: string | null; google_position_link?: string | null };
       const { error } = await supabase.from('enterprises').insert([validated]);
       if (error) throw error;
     },
@@ -126,7 +126,7 @@ const HierarchyManagement = () => {
 
   const createSite = useMutation({
     mutationFn: async (data: any) => {
-      const validated = siteSchema.parse(data) as { name: string; code: string; enterprise_id: string; address?: string | null };
+      const validated = siteSchema.parse(data) as { name: string; code: string; enterprise_id: string; address?: string | null; google_position_link?: string | null };
       const { error} = await supabase.from('sites').insert([validated]);
       if (error) throw error;
     },
@@ -155,7 +155,7 @@ const HierarchyManagement = () => {
 
   const createBuilding = useMutation({
     mutationFn: async (data: any) => {
-      const validated = buildingSchema.parse(data) as { name: string; code: string; site_id: string };
+      const validated = buildingSchema.parse(data) as { name: string; code: string; site_id: string; google_position_link?: string | null };
       const { error } = await supabase.from('buildings').insert([validated]);
       if (error) throw error;
     },
@@ -184,7 +184,7 @@ const HierarchyManagement = () => {
 
   const createFloor = useMutation({
     mutationFn: async (data: any) => {
-      const validated = floorSchema.parse(data) as { name: string; code: string; building_id: string; level?: number | null };
+      const validated = floorSchema.parse(data) as { name: string; code: string; building_id: string; level?: number | null; google_position_link?: string | null };
       const { error } = await supabase.from('floors').insert([validated]);
       if (error) throw error;
     },
@@ -213,7 +213,7 @@ const HierarchyManagement = () => {
 
   const createArea = useMutation({
     mutationFn: async (data: any) => {
-      const validated = areaSchema.parse(data) as { name: string; code: string; floor_id: string };
+      const validated = areaSchema.parse(data) as { name: string; code: string; floor_id: string; google_position_link?: string | null };
       const { error } = await supabase.from('areas').insert([validated]);
       if (error) throw error;
     },
@@ -255,7 +255,7 @@ const HierarchyManagement = () => {
   // Update mutations
   const updateEnterprise = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
-      const validated = enterpriseSchema.parse(data) as { name: string; code: string; description?: string | null };
+      const validated = enterpriseSchema.parse(data) as { name: string; code: string; description?: string | null; google_position_link?: string | null };
       const { error } = await supabase.from('enterprises').update(validated).eq('id', id);
       if (error) throw error;
     },
@@ -276,7 +276,7 @@ const HierarchyManagement = () => {
 
   const updateSite = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
-      const validated = siteSchema.parse(data) as { name: string; code: string; address?: string | null; enterprise_id: string };
+      const validated = siteSchema.parse(data) as { name: string; code: string; address?: string | null; enterprise_id: string; google_position_link?: string | null };
       const { error } = await supabase.from('sites').update(validated).eq('id', id);
       if (error) throw error;
     },
@@ -297,7 +297,7 @@ const HierarchyManagement = () => {
 
   const updateBuilding = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
-      const validated = buildingSchema.parse(data) as { name: string; code: string; site_id: string };
+      const validated = buildingSchema.parse(data) as { name: string; code: string; site_id: string; google_position_link?: string | null };
       const { error } = await supabase.from('buildings').update(validated).eq('id', id);
       if (error) throw error;
     },
@@ -318,7 +318,7 @@ const HierarchyManagement = () => {
 
   const updateFloor = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
-      const validated = floorSchema.parse(data) as { name: string; code: string; level?: number | null; building_id: string };
+      const validated = floorSchema.parse(data) as { name: string; code: string; level?: number | null; building_id: string; google_position_link?: string | null };
       const { error } = await supabase.from('floors').update(validated).eq('id', id);
       if (error) throw error;
     },
@@ -339,7 +339,7 @@ const HierarchyManagement = () => {
 
   const updateArea = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
-      const validated = areaSchema.parse(data) as { name: string; code: string; floor_id: string };
+      const validated = areaSchema.parse(data) as { name: string; code: string; floor_id: string; google_position_link?: string | null };
       const { error } = await supabase.from('areas').update(validated).eq('id', id);
       if (error) throw error;
     },
@@ -517,6 +517,15 @@ const HierarchyManagement = () => {
                           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                         />
                       </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="google_position_link">Google Position Link</Label>
+                        <Input
+                          id="google_position_link"
+                          value={formData.google_position_link || ''}
+                          onChange={(e) => setFormData({ ...formData, google_position_link: e.target.value })}
+                          placeholder="https://maps.google.com/..."
+                        />
+                      </div>
                       <Button onClick={() => handleSubmit('enterprise')} className="w-full">
                         {formData.id ? 'Update' : 'Create'}
                       </Button>
@@ -531,6 +540,21 @@ const HierarchyManagement = () => {
                     { key: 'code', label: 'Code', sortable: true },
                     { key: 'name', label: 'Name', sortable: true },
                     { key: 'description', label: 'Description' },
+                    { 
+                      key: 'google_position_link', 
+                      label: 'Location',
+                      render: (item) => item.google_position_link ? (
+                        <a 
+                          href={item.google_position_link} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-primary hover:underline"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                          View
+                        </a>
+                      ) : '-'
+                    },
                   ]}
                   searchKeys={['name', 'code']}
                   onEdit={(item) => {
@@ -605,6 +629,15 @@ const HierarchyManagement = () => {
                           onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                         />
                       </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="google_position_link">Google Position Link</Label>
+                        <Input
+                          id="google_position_link"
+                          value={formData.google_position_link || ''}
+                          onChange={(e) => setFormData({ ...formData, google_position_link: e.target.value })}
+                          placeholder="https://maps.google.com/..."
+                        />
+                      </div>
                       <Button onClick={() => handleSubmit('site')} className="w-full">
                         {formData.id ? 'Update' : 'Create'}
                       </Button>
@@ -627,6 +660,21 @@ const HierarchyManagement = () => {
                       render: (item) => item.enterprises?.name || '-'
                     },
                     { key: 'address', label: 'Address' },
+                    { 
+                      key: 'google_position_link', 
+                      label: 'Location',
+                      render: (item) => item.google_position_link ? (
+                        <a 
+                          href={item.google_position_link} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-primary hover:underline"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                          View
+                        </a>
+                      ) : '-'
+                    },
                   ]}
                   searchKeys={['name', 'code']}
                   onEdit={(item) => {
@@ -696,6 +744,15 @@ const HierarchyManagement = () => {
                           onChange={(e) => setFormData({ ...formData, code: e.target.value })}
                         />
                       </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="google_position_link">Google Position Link</Label>
+                        <Input
+                          id="google_position_link"
+                          value={formData.google_position_link || ''}
+                          onChange={(e) => setFormData({ ...formData, google_position_link: e.target.value })}
+                          placeholder="https://maps.google.com/..."
+                        />
+                      </div>
                       <Button onClick={() => handleSubmit('building')} className="w-full">
                         {formData.id ? 'Update' : 'Create'}
                       </Button>
@@ -716,6 +773,21 @@ const HierarchyManagement = () => {
                       filterable: true,
                       filterOptions: sites.map(s => ({ label: s.name, value: s.id })),
                       render: (item) => item.sites?.name || '-'
+                    },
+                    { 
+                      key: 'google_position_link', 
+                      label: 'Location',
+                      render: (item) => item.google_position_link ? (
+                        <a 
+                          href={item.google_position_link} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-primary hover:underline"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                          View
+                        </a>
+                      ) : '-'
                     },
                   ]}
                   searchKeys={['name', 'code']}
@@ -795,6 +867,15 @@ const HierarchyManagement = () => {
                           onChange={(e) => setFormData({ ...formData, level: parseInt(e.target.value) })}
                         />
                       </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="google_position_link">Google Position Link</Label>
+                        <Input
+                          id="google_position_link"
+                          value={formData.google_position_link || ''}
+                          onChange={(e) => setFormData({ ...formData, google_position_link: e.target.value })}
+                          placeholder="https://maps.google.com/..."
+                        />
+                      </div>
                       <Button onClick={() => handleSubmit('floor')} className="w-full">
                         {formData.id ? 'Update' : 'Create'}
                       </Button>
@@ -816,6 +897,21 @@ const HierarchyManagement = () => {
                       filterable: true,
                       filterOptions: buildings.map(b => ({ label: b.name, value: b.id })),
                       render: (item) => item.buildings?.name || '-'
+                    },
+                    { 
+                      key: 'google_position_link', 
+                      label: 'Location',
+                      render: (item) => item.google_position_link ? (
+                        <a 
+                          href={item.google_position_link} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-primary hover:underline"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                          View
+                        </a>
+                      ) : '-'
                     },
                   ]}
                   searchKeys={['name', 'code']}
@@ -886,6 +982,15 @@ const HierarchyManagement = () => {
                           onChange={(e) => setFormData({ ...formData, code: e.target.value })}
                         />
                       </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="google_position_link">Google Position Link</Label>
+                        <Input
+                          id="google_position_link"
+                          value={formData.google_position_link || ''}
+                          onChange={(e) => setFormData({ ...formData, google_position_link: e.target.value })}
+                          placeholder="https://maps.google.com/..."
+                        />
+                      </div>
                       <Button onClick={() => handleSubmit('area')} className="w-full">
                         {formData.id ? 'Update' : 'Create'}
                       </Button>
@@ -906,6 +1011,21 @@ const HierarchyManagement = () => {
                       filterable: true,
                       filterOptions: floors.map(f => ({ label: f.name, value: f.id })),
                       render: (item) => item.floors?.name || '-'
+                    },
+                    { 
+                      key: 'google_position_link', 
+                      label: 'Location',
+                      render: (item) => item.google_position_link ? (
+                        <a 
+                          href={item.google_position_link} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-primary hover:underline"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                          View
+                        </a>
+                      ) : '-'
                     },
                   ]}
                   searchKeys={['name', 'code']}
