@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,14 @@ import {
   areaSchema 
 } from '@/lib/validation';
 import { z } from 'zod';
+import {
+  generateEnterpriseRdsCode,
+  generateSiteRdsCode,
+  generateBuildingRdsCode,
+  generateFloorRdsCode,
+  generateAreaRdsCode,
+  sanitizeRdsSegment,
+} from '@/lib/rds';
 
 const HierarchyManagement = () => {
   const { hasRole } = useAuth();
@@ -30,12 +38,104 @@ const HierarchyManagement = () => {
   const queryClient = useQueryClient();
   const [openDialog, setOpenDialog] = useState<string | null>(null);
   const [formData, setFormData] = useState<any>({});
+  const [localCode, setLocalCode] = useState<string>('');
   const [activeFilters, setActiveFilters] = useState<Record<string, Record<string, string[]>>>({});
 
   if (!hasRole('admin') && !hasRole('configurator')) {
     navigate('/');
     return null;
   }
+
+  // Helper to get parent hierarchy codes for RDS generation
+  const getParentCodes = useCallback((type: string, parentId: string) => {
+    switch (type) {
+      case 'site': {
+        const enterprise = enterprises.find(e => e.id === parentId);
+        return { enterpriseCode: enterprise?.code || '' };
+      }
+      case 'building': {
+        const site = sites.find(s => s.id === parentId);
+        const enterprise = enterprises.find(e => e.id === site?.enterprise_id);
+        return { 
+          enterpriseCode: enterprise?.code || '',
+          siteCode: site?.code || ''
+        };
+      }
+      case 'floor': {
+        const building = buildings.find(b => b.id === parentId);
+        const site = sites.find(s => s.id === building?.site_id);
+        const enterprise = enterprises.find(e => e.id === site?.enterprise_id);
+        return {
+          enterpriseCode: enterprise?.code || '',
+          siteCode: site?.code || '',
+          buildingCode: building?.code || ''
+        };
+      }
+      case 'area': {
+        const floor = floors.find(f => f.id === parentId);
+        const building = buildings.find(b => b.id === floor?.building_id);
+        const site = sites.find(s => s.id === building?.site_id);
+        const enterprise = enterprises.find(e => e.id === site?.enterprise_id);
+        return {
+          enterpriseCode: enterprise?.code || '',
+          siteCode: site?.code || '',
+          buildingCode: building?.code || '',
+          floorCode: floor?.code || ''
+        };
+      }
+      default:
+        return {};
+    }
+  }, []);
+
+  // Generate RDS code based on type and local code
+  const generateRdsCode = useCallback((type: string, lCode: string, parentId?: string): string => {
+    const sanitized = sanitizeRdsSegment(lCode);
+    if (!sanitized) return '';
+    
+    switch (type) {
+      case 'enterprise':
+        return generateEnterpriseRdsCode(sanitized);
+      case 'site': {
+        if (!parentId) return '';
+        const { enterpriseCode } = getParentCodes('site', parentId);
+        return generateSiteRdsCode(enterpriseCode, sanitized);
+      }
+      case 'building': {
+        if (!parentId) return '';
+        const { enterpriseCode, siteCode } = getParentCodes('building', parentId);
+        return generateBuildingRdsCode(enterpriseCode, siteCode || '', sanitized);
+      }
+      case 'floor': {
+        if (!parentId) return '';
+        const { enterpriseCode, siteCode, buildingCode } = getParentCodes('floor', parentId);
+        return generateFloorRdsCode(enterpriseCode, siteCode || '', buildingCode || '', sanitized);
+      }
+      case 'area': {
+        if (!parentId) return '';
+        const { enterpriseCode, siteCode, buildingCode, floorCode } = getParentCodes('area', parentId);
+        return generateAreaRdsCode(enterpriseCode, siteCode || '', buildingCode || '', floorCode || '', sanitized);
+      }
+      default:
+        return '';
+    }
+  }, [getParentCodes]);
+
+  // Handle local code change and update RDS code
+  const handleLocalCodeChange = useCallback((type: string, value: string, parentId?: string) => {
+    setLocalCode(value);
+    const rdsCode = generateRdsCode(type, value, parentId);
+    setFormData((prev: any) => ({ ...prev, code: rdsCode }));
+  }, [generateRdsCode]);
+
+  // Handle parent selection change and regenerate RDS code
+  const handleParentChange = useCallback((type: string, parentKey: string, parentId: string) => {
+    setFormData((prev: any) => ({ ...prev, [parentKey]: parentId }));
+    if (localCode) {
+      const rdsCode = generateRdsCode(type, localCode, parentId);
+      setFormData((prev: any) => ({ ...prev, code: rdsCode }));
+    }
+  }, [localCode, generateRdsCode]);
 
   // Fetch all hierarchy data
   const { data: enterprises = [] } = useQuery({
@@ -496,10 +596,13 @@ const HierarchyManagement = () => {
                 <CardTitle>Enterprises</CardTitle>
                 <Dialog open={openDialog === 'enterprise'} onOpenChange={(open) => {
                   setOpenDialog(open ? 'enterprise' : null);
-                  if (!open) setFormData({});
+                  if (!open) {
+                    setFormData({});
+                    setLocalCode('');
+                  }
                 }}>
                   <DialogTrigger asChild>
-                    <Button onClick={() => setFormData({})}>
+                    <Button onClick={() => { setFormData({}); setLocalCode(''); }}>
                       <Plus className="mr-2 h-4 w-4" />
                       Create Enterprise
                     </Button>
@@ -518,11 +621,24 @@ const HierarchyManagement = () => {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="code">Code</Label>
+                        <Label htmlFor="localCode">Local Code</Label>
+                        <Input
+                          id="localCode"
+                          value={localCode}
+                          onChange={(e) => handleLocalCodeChange('enterprise', e.target.value)}
+                          placeholder="e.g., ACME"
+                          className="uppercase"
+                        />
+                        <p className="text-xs text-muted-foreground">Enter the local identifier (alphanumeric, max 10 chars)</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="code">RDS Code (Auto-generated)</Label>
                         <Input
                           id="code"
                           value={formData.code || ''}
-                          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                          readOnly
+                          className="bg-muted font-mono"
+                          placeholder="=ACME"
                         />
                       </div>
                       <div className="space-y-2">
@@ -542,7 +658,7 @@ const HierarchyManagement = () => {
                           placeholder="https://maps.google.com/..."
                         />
                       </div>
-                      <Button onClick={() => handleSubmit('enterprise')} className="w-full">
+                      <Button onClick={() => handleSubmit('enterprise')} className="w-full" disabled={!formData.code}>
                         {formData.id ? 'Update' : 'Create'}
                       </Button>
                     </div>
@@ -590,10 +706,13 @@ const HierarchyManagement = () => {
                 <CardTitle>Sites</CardTitle>
                 <Dialog open={openDialog === 'site'} onOpenChange={(open) => {
                   setOpenDialog(open ? 'site' : null);
-                  if (!open) setFormData({});
+                  if (!open) {
+                    setFormData({});
+                    setLocalCode('');
+                  }
                 }}>
                   <DialogTrigger asChild>
-                    <Button onClick={() => setFormData({})}>
+                    <Button onClick={() => { setFormData({}); setLocalCode(''); }}>
                       <Plus className="mr-2 h-4 w-4" />
                       Create Site
                     </Button>
@@ -607,7 +726,7 @@ const HierarchyManagement = () => {
                         <Label htmlFor="enterprise_id">Enterprise</Label>
                         <Select
                           value={formData.enterprise_id || ''}
-                          onValueChange={(value) => setFormData({ ...formData, enterprise_id: value })}
+                          onValueChange={(value) => handleParentChange('site', 'enterprise_id', value)}
                         >
                           <SelectTrigger>
                             <SelectValue placeholder="Select enterprise" />
@@ -635,11 +754,24 @@ const HierarchyManagement = () => {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="code">Code</Label>
+                        <Label htmlFor="localCode">Local Code</Label>
+                        <Input
+                          id="localCode"
+                          value={localCode}
+                          onChange={(e) => handleLocalCodeChange('site', e.target.value, formData.enterprise_id)}
+                          placeholder="e.g., NYC"
+                          className="uppercase"
+                        />
+                        <p className="text-xs text-muted-foreground">Enter the local identifier (alphanumeric, max 10 chars)</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="code">RDS Code (Auto-generated)</Label>
                         <Input
                           id="code"
                           value={formData.code || ''}
-                          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                          readOnly
+                          className="bg-muted font-mono"
+                          placeholder="=ENT-SITE"
                         />
                       </div>
                       <div className="space-y-2">
@@ -659,7 +791,7 @@ const HierarchyManagement = () => {
                           placeholder="https://maps.google.com/..."
                         />
                       </div>
-                      <Button onClick={() => handleSubmit('site')} className="w-full">
+                      <Button onClick={() => handleSubmit('site')} className="w-full" disabled={!formData.code || !formData.enterprise_id}>
                         {formData.id ? 'Update' : 'Create'}
                       </Button>
                     </div>
@@ -719,10 +851,13 @@ const HierarchyManagement = () => {
                 <CardTitle>Buildings</CardTitle>
                 <Dialog open={openDialog === 'building'} onOpenChange={(open) => {
                   setOpenDialog(open ? 'building' : null);
-                  if (!open) setFormData({});
+                  if (!open) {
+                    setFormData({});
+                    setLocalCode('');
+                  }
                 }}>
                   <DialogTrigger asChild>
-                    <Button onClick={() => setFormData({})}>
+                    <Button onClick={() => { setFormData({}); setLocalCode(''); }}>
                       <Plus className="mr-2 h-4 w-4" />
                       Create Building
                     </Button>
@@ -736,7 +871,7 @@ const HierarchyManagement = () => {
                         <Label htmlFor="site_id">Site</Label>
                         <Select
                           value={formData.site_id || ''}
-                          onValueChange={(value) => setFormData({ ...formData, site_id: value })}
+                          onValueChange={(value) => handleParentChange('building', 'site_id', value)}
                         >
                           <SelectTrigger>
                             <SelectValue placeholder="Select site" />
@@ -767,11 +902,24 @@ const HierarchyManagement = () => {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="code">Code</Label>
+                        <Label htmlFor="localCode">Local Code</Label>
+                        <Input
+                          id="localCode"
+                          value={localCode}
+                          onChange={(e) => handleLocalCodeChange('building', e.target.value, formData.site_id)}
+                          placeholder="e.g., B1"
+                          className="uppercase"
+                        />
+                        <p className="text-xs text-muted-foreground">Enter the local identifier (alphanumeric, max 10 chars)</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="code">RDS Code (Auto-generated)</Label>
                         <Input
                           id="code"
                           value={formData.code || ''}
-                          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                          readOnly
+                          className="bg-muted font-mono"
+                          placeholder="=ENT-SITE-BLDG"
                         />
                       </div>
                       <div className="space-y-2">
@@ -783,7 +931,7 @@ const HierarchyManagement = () => {
                           placeholder="https://maps.google.com/..."
                         />
                       </div>
-                      <Button onClick={() => handleSubmit('building')} className="w-full">
+                      <Button onClick={() => handleSubmit('building')} className="w-full" disabled={!formData.code || !formData.site_id}>
                         {formData.id ? 'Update' : 'Create'}
                       </Button>
                     </div>
@@ -850,10 +998,13 @@ const HierarchyManagement = () => {
                 <CardTitle>Floors</CardTitle>
                 <Dialog open={openDialog === 'floor'} onOpenChange={(open) => {
                   setOpenDialog(open ? 'floor' : null);
-                  if (!open) setFormData({});
+                  if (!open) {
+                    setFormData({});
+                    setLocalCode('');
+                  }
                 }}>
                   <DialogTrigger asChild>
-                    <Button onClick={() => setFormData({})}>
+                    <Button onClick={() => { setFormData({}); setLocalCode(''); }}>
                       <Plus className="mr-2 h-4 w-4" />
                       Create Floor
                     </Button>
@@ -867,7 +1018,7 @@ const HierarchyManagement = () => {
                         <Label htmlFor="building_id">Building</Label>
                         <Select
                           value={formData.building_id || ''}
-                          onValueChange={(value) => setFormData({ ...formData, building_id: value })}
+                          onValueChange={(value) => handleParentChange('floor', 'building_id', value)}
                         >
                           <SelectTrigger>
                             <SelectValue placeholder="Select building" />
@@ -900,11 +1051,24 @@ const HierarchyManagement = () => {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="code">Code</Label>
+                        <Label htmlFor="localCode">Local Code</Label>
+                        <Input
+                          id="localCode"
+                          value={localCode}
+                          onChange={(e) => handleLocalCodeChange('floor', e.target.value, formData.building_id)}
+                          placeholder="e.g., F2"
+                          className="uppercase"
+                        />
+                        <p className="text-xs text-muted-foreground">Enter the local identifier (alphanumeric, max 10 chars)</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="code">RDS Code (Auto-generated)</Label>
                         <Input
                           id="code"
                           value={formData.code || ''}
-                          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                          readOnly
+                          className="bg-muted font-mono"
+                          placeholder="=ENT-SITE-BLDG-FLR"
                         />
                       </div>
                       <div className="space-y-2">
@@ -925,7 +1089,7 @@ const HierarchyManagement = () => {
                           placeholder="https://maps.google.com/..."
                         />
                       </div>
-                      <Button onClick={() => handleSubmit('floor')} className="w-full">
+                      <Button onClick={() => handleSubmit('floor')} className="w-full" disabled={!formData.code || !formData.building_id}>
                         {formData.id ? 'Update' : 'Create'}
                       </Button>
                     </div>
@@ -1001,10 +1165,13 @@ const HierarchyManagement = () => {
                 <CardTitle>Areas</CardTitle>
                 <Dialog open={openDialog === 'area'} onOpenChange={(open) => {
                   setOpenDialog(open ? 'area' : null);
-                  if (!open) setFormData({});
+                  if (!open) {
+                    setFormData({});
+                    setLocalCode('');
+                  }
                 }}>
                   <DialogTrigger asChild>
-                    <Button onClick={() => setFormData({})}>
+                    <Button onClick={() => { setFormData({}); setLocalCode(''); }}>
                       <Plus className="mr-2 h-4 w-4" />
                       Create Area
                     </Button>
@@ -1018,7 +1185,7 @@ const HierarchyManagement = () => {
                         <Label htmlFor="floor_id">Floor</Label>
                         <Select
                           value={formData.floor_id || ''}
-                          onValueChange={(value) => setFormData({ ...formData, floor_id: value })}
+                          onValueChange={(value) => handleParentChange('area', 'floor_id', value)}
                         >
                           <SelectTrigger>
                             <SelectValue placeholder="Select floor" />
@@ -1053,11 +1220,24 @@ const HierarchyManagement = () => {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="code">Code</Label>
+                        <Label htmlFor="localCode">Local Code</Label>
+                        <Input
+                          id="localCode"
+                          value={localCode}
+                          onChange={(e) => handleLocalCodeChange('area', e.target.value, formData.floor_id)}
+                          placeholder="e.g., A1"
+                          className="uppercase"
+                        />
+                        <p className="text-xs text-muted-foreground">Enter the local identifier (alphanumeric, max 10 chars)</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="code">RDS Code (Auto-generated)</Label>
                         <Input
                           id="code"
                           value={formData.code || ''}
-                          onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                          readOnly
+                          className="bg-muted font-mono"
+                          placeholder="=ENT-SITE-BLDG-FLR-AREA"
                         />
                       </div>
                       <div className="space-y-2">
@@ -1069,7 +1249,7 @@ const HierarchyManagement = () => {
                           placeholder="https://maps.google.com/..."
                         />
                       </div>
-                      <Button onClick={() => handleSubmit('area')} className="w-full">
+                      <Button onClick={() => handleSubmit('area')} className="w-full" disabled={!formData.code || !formData.floor_id}>
                         {formData.id ? 'Update' : 'Create'}
                       </Button>
                     </div>
