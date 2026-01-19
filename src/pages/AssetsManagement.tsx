@@ -302,6 +302,13 @@ const AssetsManagement = () => {
     }
   };
 
+  // HTML escape utility to prevent XSS attacks
+  const escapeHtml = (str: string): string => {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  };
+
   const handlePrint = async (assets: any[]) => {
     const size = getSizeInPixels(printSize);
     
@@ -321,11 +328,16 @@ const AssetsManagement = () => {
       assets.map(async (asset) => {
         const url = generateAssetUrl(asset.uid);
         const qrCode = await generateQRCode(url, size);
+        
+        // Sanitize user-controlled values to prevent XSS
+        const safeName = escapeHtml(asset.name);
+        const safeUid = escapeHtml(asset.uid);
+        
         return `
           <div style="page-break-inside: avoid; margin-bottom: 40px; text-align: center;">
-            <img src="${qrCode}" alt="QR Code for ${asset.name}" style="display: block; margin: 0 auto;" />
-            <div style="margin-top: 16px; font-size: 14px; font-weight: 600;">${asset.name}</div>
-            <div style="margin-top: 8px; font-size: 12px; font-family: monospace; color: #666;">${asset.uid}</div>
+            <img src="${qrCode}" alt="QR Code for ${safeName}" style="display: block; margin: 0 auto;" />
+            <div style="margin-top: 16px; font-size: 14px; font-weight: 600;">${safeName}</div>
+            <div style="margin-top: 8px; font-size: 12px; font-family: monospace; color: #666;">${safeUid}</div>
           </div>
         `;
       })
