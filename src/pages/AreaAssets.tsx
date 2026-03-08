@@ -141,10 +141,12 @@ const AreaAssets = () => {
           <Card className="mb-6 shadow-card">
             <CardHeader>
               <CardTitle>Assets in {areaInfo.name}</CardTitle>
-              <CardDescription className="space-y-1">
-                <div>Area Code: {areaInfo.code}</div>
-                <div className="text-xs">
-                  {areaInfo.enterprise_name} → {areaInfo.site_name} → {areaInfo.building_name} → {areaInfo.floor_name}
+              <CardDescription asChild>
+                <div className="space-y-1">
+                  <p>Area Code: {areaInfo.code}</p>
+                  <p className="text-xs">
+                    {areaInfo.enterprise_name} → {areaInfo.site_name} → {areaInfo.building_name} → {areaInfo.floor_name}
+                  </p>
                 </div>
               </CardDescription>
             </CardHeader>
