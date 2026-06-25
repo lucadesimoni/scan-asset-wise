@@ -47,15 +47,16 @@ export function ServiceFeedbackDialog({
     onSuccess: () => {
       toast.success("Feedback submitted successfully");
       queryClient.invalidateQueries({ queryKey: ["service-feedback"] });
+      queryClient.invalidateQueries({ queryKey: ["asset"] });
       onOpenChange(false);
       setRating(null);
       setComment("");
-      
-      // Reload to refresh the average score
-      window.location.reload();
     },
-    onError: (error) => {
-      toast.error("Failed to submit feedback: " + error.message);
+    onError: (error: any) => {
+      const msg = error?.code === "23505"
+        ? "You've already submitted feedback for this service."
+        : "Failed to submit feedback: " + error.message;
+      toast.error(msg);
     },
   });
 

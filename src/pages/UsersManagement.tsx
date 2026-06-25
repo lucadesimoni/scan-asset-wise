@@ -32,10 +32,11 @@ const UsersManagement = () => {
     },
   });
 
-  if (!hasRole('admin')) {
-    navigate('/');
-    return null;
-  }
+  const allowed = hasRole('admin');
+  useEffect(() => {
+    if (!allowed) navigate('/');
+  }, [allowed, navigate]);
+  if (!allowed) return null;
 
   const { data: userRoles = [] } = useQuery({
     queryKey: ['user-roles'],

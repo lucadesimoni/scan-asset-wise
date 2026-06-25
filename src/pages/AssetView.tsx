@@ -69,12 +69,11 @@ const AssetView = () => {
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [feedbackAverages, setFeedbackAverages] = useState<FeedbackAverage[]>([]);
   const [openDefects, setOpenDefects] = useState<Defect[]>([]);
-  const [userRole, setUserRole] = useState<string | null>(null);
+  const [userRoles, setUserRoles] = useState<string[]>([]);
 
   // Check authentication - redirect to login if not authenticated
   useEffect(() => {
     if (!authLoading && !user) {
-      // Save the current path to redirect back after login
       const returnUrl = encodeURIComponent(routerLocation.pathname);
       navigate(`/auth?returnTo=${returnUrl}`);
     }
@@ -83,25 +82,21 @@ const AssetView = () => {
   useEffect(() => {
     if (uid && user) {
       fetchAsset();
-      fetchUserRole();
+      fetchUserRoles();
     }
   }, [uid, user]);
 
-  const fetchUserRole = async () => {
+  const fetchUserRoles = async () => {
     if (!user) return;
-    
     const { data } = await supabase
       .from('user_roles')
       .select('role')
-      .eq('user_id', user.id)
-      .maybeSingle();
-    
-    setUserRole(data?.role || null);
+      .eq('user_id', user.id);
+    setUserRoles((data || []).map((r: any) => r.role));
   };
 
   const fetchAsset = async () => {
     try {
-      // Fetch asset with full location hierarchy
       const { data: assetData, error: assetError } = await supabase
         .from('assets')
         .select(`
@@ -110,6 +105,7 @@ const AssetView = () => {
           guid,
           name,
           description,
+          asset_class_id,
           asset_classes!inner(name),
           asset_subclasses(name),
           areas(
@@ -139,10 +135,7 @@ const AssetView = () => {
 
       setAsset(assetData as unknown as Asset);
 
-      // Fetch services for this asset
-      await fetchServices(assetData.id, assetData.asset_classes?.name);
-      
-      // Fetch feedback and defects
+      await fetchServices(assetData.id, (assetData as any).asset_class_id);
       await fetchFeedbackAverages(assetData.id);
       await fetchOpenDefects(assetData.id);
     } catch (error: any) {
@@ -156,43 +149,28 @@ const AssetView = () => {
     }
   };
 
-  const fetchServices = async (assetId: string, className: string) => {
+  const fetchServices = async (assetId: string, assetClassId: string | null) => {
     try {
-      // Fetch asset-specific services
-      const { data: assetServices } = await supabase
-        .from('asset_services')
-        .select(`
-          services(id, name, description, url, icon, type)
-        `)
-        .eq('asset_id', assetId);
+      const [assetServicesRes, classServicesRes] = await Promise.all([
+        supabase
+          .from('asset_services')
+          .select(`services(id, name, description, url, icon, type)`)
+          .eq('asset_id', assetId),
+        assetClassId
+          ? supabase
+              .from('class_services')
+              .select(`services(id, name, description, url, icon, type)`)
+              .eq('asset_class_id', assetClassId)
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
 
-      // Fetch class default services
-      const { data: classData } = await supabase
-        .from('asset_classes')
-        .select('id')
-        .eq('name', className)
-        .single();
-
-      let classServices: any[] = [];
-      if (classData) {
-        const { data } = await supabase
-          .from('class_services')
-          .select(`
-            services(id, name, description, url, icon, type)
-          `)
-          .eq('asset_class_id', classData.id);
-        
-        classServices = data || [];
-      }
-
-      // Combine and deduplicate services
       const allServices = [
-        ...(assetServices?.map(s => s.services) || []),
-        ...(classServices?.map(s => s.services) || [])
+        ...((assetServicesRes.data || []).map((s: any) => s.services) || []),
+        ...((classServicesRes.data || []).map((s: any) => s.services) || []),
       ].filter(Boolean);
 
       const uniqueServices = Array.from(
-        new Map(allServices.map(s => [s.id, s])).values()
+        new Map(allServices.map((s: any) => [s.id, s])).values()
       );
 
       setServices(uniqueServices as Service[]);
@@ -278,7 +256,7 @@ const AssetView = () => {
     return feedbackAverages.find(fa => fa.serviceId === serviceId);
   };
 
-  const isConfiguratorOrAdmin = userRole === 'admin' || userRole === 'configurator';
+  const isConfiguratorOrAdmin = userRoles.includes('admin') || userRoles.includes('configurator');
 
   if (authLoading || loading) {
     return (

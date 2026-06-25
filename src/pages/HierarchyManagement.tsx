@@ -41,10 +41,10 @@ const HierarchyManagement = () => {
   const [localCode, setLocalCode] = useState<string>('');
   const [activeFilters, setActiveFilters] = useState<Record<string, Record<string, string[]>>>({});
 
-  if (!hasRole('admin') && !hasRole('configurator')) {
-    navigate('/');
-    return null;
-  }
+  const allowed = hasRole('admin') || hasRole('configurator');
+  useEffect(() => {
+    if (!allowed) navigate('/');
+  }, [allowed, navigate]);
 
   // Helper to get parent hierarchy codes for RDS generation
   const getParentCodes = useCallback((type: string, parentId: string) => {
