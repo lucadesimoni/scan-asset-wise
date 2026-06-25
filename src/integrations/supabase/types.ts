@@ -160,6 +160,7 @@ export type Database = {
           asset_subclass_id: string | null
           created_at: string | null
           description: string | null
+          guid: string
           id: string
           name: string
           qr_code_data: string | null
@@ -172,6 +173,7 @@ export type Database = {
           asset_subclass_id?: string | null
           created_at?: string | null
           description?: string | null
+          guid?: string
           id?: string
           name: string
           qr_code_data?: string | null
@@ -184,6 +186,7 @@ export type Database = {
           asset_subclass_id?: string | null
           created_at?: string | null
           description?: string | null
+          guid?: string
           id?: string
           name?: string
           qr_code_data?: string | null

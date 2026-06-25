@@ -413,6 +413,16 @@ const AssetsManagement = () => {
               data={assets}
               columns={[
                 { key: 'uid', label: 'UID', sortable: true },
+                { 
+                  key: 'guid', 
+                  label: 'GUID',
+                  sortable: true,
+                  render: (item) => (
+                    <span className="font-mono text-xs text-muted-foreground" title={item.guid}>
+                      {item.guid ? item.guid.slice(0, 8) + '…' : '-'}
+                    </span>
+                  )
+                },
                 { key: 'name', label: 'Name', sortable: true },
                 { 
                   key: 'asset_class_id', 

@@ -13,6 +13,7 @@ import { ServiceDefectDialog } from '@/components/ServiceDefectDialog';
 interface Asset {
   id: string;
   uid: string;
+  guid: string;
   name: string;
   description: string;
   asset_classes: { name: string };
@@ -106,6 +107,7 @@ const AssetView = () => {
         .select(`
           id,
           uid,
+          guid,
           name,
           description,
           asset_classes!inner(name),
@@ -349,6 +351,9 @@ const AssetView = () => {
                   })()}
                 </div>
                 <CardTitle className="text-3xl mb-2">{asset.name}</CardTitle>
+                <p className="text-xs font-mono text-muted-foreground mb-2 break-all">
+                  GUID: {asset.guid}
+                </p>
                 {asset.description && (
                   <CardDescription className="text-base">
                     {asset.description}
