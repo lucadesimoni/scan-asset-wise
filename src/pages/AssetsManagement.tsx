@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -44,10 +44,11 @@ const AssetsManagement = () => {
   });
   const [printSize, setPrintSize] = useState<string>('medium');
 
-  if (!hasRole('admin') && !hasRole('configurator')) {
-    navigate('/');
-    return null;
-  }
+  const allowed = hasRole('admin') || hasRole('configurator');
+  useEffect(() => {
+    if (!allowed) navigate('/');
+  }, [allowed, navigate]);
+  if (!allowed) return null;
 
   const { data: assets = [] } = useQuery({
     queryKey: ['assets'],
@@ -93,32 +94,38 @@ const AssetsManagement = () => {
   const createAsset = useMutation({
     mutationFn: async (data: any) => {
       const validated = assetSchema.parse(data) as { name: string; asset_class_id: string; description?: string | null; asset_subclass_id?: string | null; area_id?: string | null };
-      
-      // Generate UID with site/building codes if area is selected
-      let uid = `AST-${generateUniqueId()}`;
+
+      // Resolve site/building codes once for UID prefix
+      let prefix = 'AST';
       if (validated.area_id) {
         const { data: areaData, error: areaError } = await supabase
           .from('areas')
           .select('floors(buildings(code, sites(code)))')
           .eq('id', validated.area_id)
           .single();
-        
         if (!areaError && areaData?.floors?.buildings) {
           const siteCode = areaData.floors.buildings.sites?.code || 'UNKNOWN';
           const buildingCode = areaData.floors.buildings.code || 'UNKNOWN';
-          uid = `${siteCode}-${buildingCode}-${generateUniqueId()}`;
+          prefix = `${siteCode}-${buildingCode}`;
         }
       }
-      
-      const url = generateAssetUrl(uid);
-      const qrCode = await generateQRCode(url);
-      
-      const { error } = await supabase.from('assets').insert([{
-        ...validated,
-        uid,
-        qr_code_data: qrCode,
-      }]);
-      if (error) throw error;
+
+      // Retry on unique-constraint collision (23505 on assets_uid_unique)
+      let lastError: any = null;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const uid = `${prefix}-${generateUniqueId()}`;
+        const url = generateAssetUrl(uid);
+        const qrCode = await generateQRCode(url);
+        const { error } = await supabase.from('assets').insert([{
+          ...validated,
+          uid,
+          qr_code_data: qrCode,
+        }]);
+        if (!error) return;
+        if (error.code !== '23505') throw error;
+        lastError = error;
+      }
+      throw lastError ?? new Error('Could not generate a unique asset UID');
     },
     onError: (error: any) => {
       if (error instanceof z.ZodError) {

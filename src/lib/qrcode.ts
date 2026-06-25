@@ -6,7 +6,7 @@ export const generateQRCode = async (text: string, width: number = 400): Promise
       width,
       margin: 2,
       color: {
-        dark: '#1e40af', // primary color
+        dark: '#1e40af',
         light: '#ffffff',
       },
     });
@@ -18,5 +18,9 @@ export const generateQRCode = async (text: string, width: number = 400): Promise
 };
 
 export const generateAssetUrl = (uid: string): string => {
-  return `https://scan-asset-wise.lovable.app/asset/${uid}`;
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://scan-asset-wise.lovable.app';
+  return `${origin}/asset/${uid}`;
 };
