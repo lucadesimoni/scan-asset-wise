@@ -13,6 +13,7 @@ import { ServiceDefectDialog } from '@/components/ServiceDefectDialog';
 interface Asset {
   id: string;
   uid: string;
+  guid: string;
   name: string;
   description: string;
   asset_classes: { name: string };
