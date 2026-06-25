@@ -107,6 +107,7 @@ const AssetView = () => {
         .select(`
           id,
           uid,
+          guid,
           name,
           description,
           asset_classes!inner(name),
