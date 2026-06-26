@@ -1,5 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,7 +31,6 @@ import {
 } from '@/lib/rds';
 
 const HierarchyManagement = () => {
-  const { hasRole } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -40,11 +38,6 @@ const HierarchyManagement = () => {
   const [formData, setFormData] = useState<any>({});
   const [localCode, setLocalCode] = useState<string>('');
   const [activeFilters, setActiveFilters] = useState<Record<string, Record<string, string[]>>>({});
-
-  const allowed = hasRole('admin') || hasRole('configurator');
-  useEffect(() => {
-    if (!allowed) navigate('/');
-  }, [allowed, navigate]);
 
   // Helper to get parent hierarchy codes for RDS generation
   const getParentCodes = useCallback((type: string, parentId: string) => {

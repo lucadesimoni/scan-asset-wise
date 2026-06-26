@@ -42,8 +42,8 @@ const App = () => (
             <Route path="/search-by-area" element={<ProtectedRoute><SearchAssetsByArea /></ProtectedRoute>} />
             <Route path="/area/:areaId/assets" element={<ProtectedRoute><AreaAssets /></ProtectedRoute>} />
             <Route path="/map" element={<ProtectedRoute><MapView /></ProtectedRoute>} />
-            <Route path="/hierarchy" element={<ProtectedRoute><HierarchyManagement /></ProtectedRoute>} />
-            <Route path="/assets" element={<ProtectedRoute><AssetsManagement /></ProtectedRoute>} />
+            <Route path="/hierarchy" element={<ProtectedRoute requireRole={['admin', 'configurator']}><HierarchyManagement /></ProtectedRoute>} />
+            <Route path="/assets" element={<ProtectedRoute requireRole={['admin', 'configurator']}><AssetsManagement /></ProtectedRoute>} />
             <Route path="/asset-classes" element={<ProtectedRoute requireRole="admin"><AssetClassesManagement /></ProtectedRoute>} />
             <Route path="/services" element={<ProtectedRoute requireRole="admin"><ServicesManagement /></ProtectedRoute>} />
             <Route path="/users" element={<ProtectedRoute requireRole="admin"><UsersManagement /></ProtectedRoute>} />

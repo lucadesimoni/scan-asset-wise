@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,7 +20,6 @@ import { assetClassSchema, assetSubclassSchema } from '@/lib/validation';
 import { z } from 'zod';
 
 const AssetClassesManagement = () => {
-  const { hasRole } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -36,11 +34,6 @@ const AssetClassesManagement = () => {
     id: string;
     title: string;
   }>({ open: false, type: 'class', id: '', title: '' });
-
-  if (!hasRole('admin')) {
-    navigate('/');
-    return null;
-  }
 
   const { data: assetClasses = [] } = useQuery({
     queryKey: ['asset-classes'],
