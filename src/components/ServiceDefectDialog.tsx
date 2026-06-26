@@ -27,6 +27,7 @@ interface ServiceDefectDialogProps {
   serviceId: string;
   assetId: string;
   serviceName: string;
+  onSubmitted?: () => void;
 }
 
 export function ServiceDefectDialog({
@@ -35,6 +36,7 @@ export function ServiceDefectDialog({
   serviceId,
   assetId,
   serviceName,
+  onSubmitted,
 }: ServiceDefectDialogProps) {
   const queryClient = useQueryClient();
   
