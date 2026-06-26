@@ -16,6 +16,7 @@ import AssetsManagement from "./pages/AssetsManagement";
 import AssetClassesManagement from "./pages/AssetClassesManagement";
 import ServicesManagement from "./pages/ServicesManagement";
 import UsersManagement from "./pages/UsersManagement";
+import MapView from "./pages/MapView";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient({
@@ -40,6 +41,7 @@ const App = () => (
             <Route path="/scan" element={<ProtectedRoute><ScanAsset /></ProtectedRoute>} />
             <Route path="/search-by-area" element={<ProtectedRoute><SearchAssetsByArea /></ProtectedRoute>} />
             <Route path="/area/:areaId/assets" element={<ProtectedRoute><AreaAssets /></ProtectedRoute>} />
+            <Route path="/map" element={<ProtectedRoute><MapView /></ProtectedRoute>} />
             <Route path="/hierarchy" element={<ProtectedRoute><HierarchyManagement /></ProtectedRoute>} />
             <Route path="/assets" element={<ProtectedRoute><AssetsManagement /></ProtectedRoute>} />
             <Route path="/asset-classes" element={<ProtectedRoute requireRole="admin"><AssetClassesManagement /></ProtectedRoute>} />

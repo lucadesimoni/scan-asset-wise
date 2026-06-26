@@ -1,7 +1,7 @@
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Building2, Package, Settings, QrCode, LogOut, Search } from 'lucide-react';
+import { Building2, Package, Settings, QrCode, LogOut, Search, Map } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { AreaSearch } from '@/components/AreaSearch';
 
@@ -62,6 +62,16 @@ const Dashboard = () => {
                   <CardTitle>Search by Area</CardTitle>
                   <CardDescription>
                     Find assets by searching for areas
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+
+              <Card className="shadow-card hover:shadow-elevated transition-shadow cursor-pointer" onClick={() => navigate('/map')}>
+                <CardHeader>
+                  <Map className="h-10 w-10 text-primary mb-2" />
+                  <CardTitle>Map</CardTitle>
+                  <CardDescription>
+                    Browse sites, buildings and locate assets on floor plans
                   </CardDescription>
                 </CardHeader>
               </Card>
@@ -133,6 +143,16 @@ const Dashboard = () => {
                 <CardTitle>Scan QR Code</CardTitle>
                 <CardDescription>
                   Scan or enter asset UID to view details
+                </CardDescription>
+              </CardHeader>
+            </Card>
+
+            <Card className="shadow-card hover:shadow-elevated transition-shadow cursor-pointer" onClick={() => navigate('/map')}>
+              <CardHeader>
+                <Map className="h-10 w-10 text-primary mb-2" />
+                <CardTitle>Map</CardTitle>
+                <CardDescription>
+                  Browse sites, buildings and locate assets on floor plans
                 </CardDescription>
               </CardHeader>
             </Card>
