@@ -50,6 +50,7 @@ export function ServiceFeedbackDialog({
       toast.success("Feedback submitted successfully");
       queryClient.invalidateQueries({ queryKey: ["service-feedback"] });
       queryClient.invalidateQueries({ queryKey: ["asset"] });
+      onSubmitted?.();
       onOpenChange(false);
       setRating(null);
       setComment("");
