@@ -27,6 +27,7 @@ interface ServiceDefectDialogProps {
   serviceId: string;
   assetId: string;
   serviceName: string;
+  onSubmitted?: () => void;
 }
 
 export function ServiceDefectDialog({
@@ -35,6 +36,7 @@ export function ServiceDefectDialog({
   serviceId,
   assetId,
   serviceName,
+  onSubmitted,
 }: ServiceDefectDialogProps) {
   const queryClient = useQueryClient();
   
@@ -68,6 +70,7 @@ export function ServiceDefectDialog({
       toast.success("Defect reported successfully");
       queryClient.invalidateQueries({ queryKey: ["service-defects"] });
       queryClient.invalidateQueries({ queryKey: ["asset"] });
+      onSubmitted?.();
       onOpenChange(false);
       form.reset();
     },
