@@ -483,6 +483,7 @@ const AssetView = () => {
             serviceId={selectedService.id}
             assetId={asset.id}
             serviceName={selectedService.name}
+            onSubmitted={() => fetchFeedbackAverages(asset.id)}
           />
           <ServiceDefectDialog
             open={defectDialogOpen}
@@ -490,6 +491,7 @@ const AssetView = () => {
             serviceId={selectedService.id}
             assetId={asset.id}
             serviceName={selectedService.name}
+            onSubmitted={() => fetchOpenDefects(asset.id)}
           />
         </>
       )}
