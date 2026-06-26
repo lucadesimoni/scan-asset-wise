@@ -14,6 +14,7 @@ interface ServiceFeedbackDialogProps {
   serviceId: string;
   assetId: string;
   serviceName: string;
+  onSubmitted?: () => void;
 }
 
 export function ServiceFeedbackDialog({
@@ -22,6 +23,7 @@ export function ServiceFeedbackDialog({
   serviceId,
   assetId,
   serviceName,
+  onSubmitted,
 }: ServiceFeedbackDialogProps) {
   const [rating, setRating] = useState<number | null>(null);
   const [comment, setComment] = useState("");
