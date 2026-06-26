@@ -20,27 +20,39 @@ export type Database = {
           created_at: string | null
           floor_id: string
           google_position_link: string | null
+          height: number | null
           id: string
           name: string
           updated_at: string | null
+          width: number | null
+          x: number | null
+          y: number | null
         }
         Insert: {
           code: string
           created_at?: string | null
           floor_id: string
           google_position_link?: string | null
+          height?: number | null
           id?: string
           name: string
           updated_at?: string | null
+          width?: number | null
+          x?: number | null
+          y?: number | null
         }
         Update: {
           code?: string
           created_at?: string | null
           floor_id?: string
           google_position_link?: string | null
+          height?: number | null
           id?: string
           name?: string
           updated_at?: string | null
+          width?: number | null
+          x?: number | null
+          y?: number | null
         }
         Relationships: [
           {
@@ -160,6 +172,8 @@ export type Database = {
           asset_subclass_id: string | null
           created_at: string | null
           description: string | null
+          floor_x: number | null
+          floor_y: number | null
           guid: string
           id: string
           name: string
@@ -173,6 +187,8 @@ export type Database = {
           asset_subclass_id?: string | null
           created_at?: string | null
           description?: string | null
+          floor_x?: number | null
+          floor_y?: number | null
           guid?: string
           id?: string
           name: string
@@ -186,6 +202,8 @@ export type Database = {
           asset_subclass_id?: string | null
           created_at?: string | null
           description?: string | null
+          floor_x?: number | null
+          floor_y?: number | null
           guid?: string
           id?: string
           name?: string
@@ -224,6 +242,8 @@ export type Database = {
           google_position_link: string | null
           id: string
           key: string | null
+          latitude: number | null
+          longitude: number | null
           name: string
           site_id: string
           updated_at: string | null
@@ -234,6 +254,8 @@ export type Database = {
           google_position_link?: string | null
           id?: string
           key?: string | null
+          latitude?: number | null
+          longitude?: number | null
           name: string
           site_id: string
           updated_at?: string | null
@@ -244,6 +266,8 @@ export type Database = {
           google_position_link?: string | null
           id?: string
           key?: string | null
+          latitude?: number | null
+          longitude?: number | null
           name?: string
           site_id?: string
           updated_at?: string | null
@@ -340,30 +364,36 @@ export type Database = {
           code: string
           created_at: string | null
           google_position_link: string | null
+          height_m: number | null
           id: string
           level: number | null
           name: string
           updated_at: string | null
+          width_m: number | null
         }
         Insert: {
           building_id: string
           code: string
           created_at?: string | null
           google_position_link?: string | null
+          height_m?: number | null
           id?: string
           level?: number | null
           name: string
           updated_at?: string | null
+          width_m?: number | null
         }
         Update: {
           building_id?: string
           code?: string
           created_at?: string | null
           google_position_link?: string | null
+          height_m?: number | null
           id?: string
           level?: number | null
           name?: string
           updated_at?: string | null
+          width_m?: number | null
         }
         Relationships: [
           {
@@ -519,6 +549,8 @@ export type Database = {
           google_position_link: string | null
           id: string
           key: string | null
+          latitude: number | null
+          longitude: number | null
           name: string
           updated_at: string | null
         }
@@ -530,6 +562,8 @@ export type Database = {
           google_position_link?: string | null
           id?: string
           key?: string | null
+          latitude?: number | null
+          longitude?: number | null
           name: string
           updated_at?: string | null
         }
@@ -541,6 +575,8 @@ export type Database = {
           google_position_link?: string | null
           id?: string
           key?: string | null
+          latitude?: number | null
+          longitude?: number | null
           name?: string
           updated_at?: string | null
         }
