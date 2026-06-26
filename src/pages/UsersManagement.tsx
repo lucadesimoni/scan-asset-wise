@@ -1,7 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,7 +17,6 @@ import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 
 const UsersManagement = () => {
-  const { hasRole } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -31,12 +29,6 @@ const UsersManagement = () => {
       role: 'viewer',
     },
   });
-
-  const allowed = hasRole('admin');
-  useEffect(() => {
-    if (!allowed) navigate('/');
-  }, [allowed, navigate]);
-  if (!allowed) return null;
 
   const { data: userRoles = [] } = useQuery({
     queryKey: ['user-roles'],

@@ -2,9 +2,11 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Loader2 } from 'lucide-react';
 
+type Role = 'admin' | 'configurator' | 'viewer';
+
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  requireRole?: 'admin' | 'configurator' | 'viewer';
+  requireRole?: Role | Role[];
 }
 
 const ProtectedRoute = ({ children, requireRole }: ProtectedRouteProps) => {
@@ -22,8 +24,11 @@ const ProtectedRoute = ({ children, requireRole }: ProtectedRouteProps) => {
     return <Navigate to="/auth" replace />;
   }
 
-  if (requireRole && !hasRole(requireRole)) {
-    return <Navigate to="/" replace />;
+  if (requireRole) {
+    const allowedRoles = Array.isArray(requireRole) ? requireRole : [requireRole];
+    if (!allowedRoles.some((role) => hasRole(role))) {
+      return <Navigate to="/" replace />;
+    }
   }
 
   return <>{children}</>;

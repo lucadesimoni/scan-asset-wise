@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,7 +26,6 @@ const generateUniqueId = () => {
 };
 
 const AssetsManagement = () => {
-  const { hasRole } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -43,12 +41,6 @@ const AssetsManagement = () => {
     assets: [] 
   });
   const [printSize, setPrintSize] = useState<string>('medium');
-
-  const allowed = hasRole('admin') || hasRole('configurator');
-  useEffect(() => {
-    if (!allowed) navigate('/');
-  }, [allowed, navigate]);
-  if (!allowed) return null;
 
   const { data: assets = [] } = useQuery({
     queryKey: ['assets'],
