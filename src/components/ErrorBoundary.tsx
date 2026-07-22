@@ -28,7 +28,6 @@ export class ErrorBoundary extends Component<Props, State> {
     this.props.onReset?.();
     this.setState({ hasError: false, error: undefined });
   };
-The user wants an Error Boundary around the MapView so it shows a readable fallback instead of a blank screen.
 
   render() {
     if (this.state.hasError) {
