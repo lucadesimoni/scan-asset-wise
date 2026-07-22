@@ -96,6 +96,7 @@ export function OsmMap({
   onMapClick,
   fitToMarkers = true,
   pickerMode = false,
+  focus = null,
 }: OsmMapProps) {
   const [tilesLoaded, setTilesLoaded] = useState(false);
   return (
