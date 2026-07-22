@@ -30,6 +30,7 @@ const MapView = () => {
 
   const [pickerMode, setPickerMode] = useState<null | "site" | "building" | "asset">(null);
   const [pickerTargetId, setPickerTargetId] = useState<string | null>(null);
+  const [mapFocus, setMapFocus] = useState<{ lat: number; lng: number; zoom?: number; nonce: number } | null>(null);
 
   // ---- Sites ----
   const sitesQ = useQuery({
