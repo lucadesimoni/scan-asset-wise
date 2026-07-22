@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ArrowLeft, Building2, MapPin, Loader2, Pencil, X, Crosshair } from "lucide-react";
 import { OsmMap, type OsmMarker } from "@/components/map/OsmMap";
 import { FloorSchematic, type FloorArea, type FloorAsset } from "@/components/map/FloorSchematic";
+import { LocationRequestButton } from "@/components/map/LocationRequestButton";
 import { toast } from "sonner";
 
 type View = "sites" | "buildings" | "floor";
