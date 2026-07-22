@@ -121,7 +121,8 @@ export function OsmMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           eventHandlers={{ load: () => setTilesLoaded(true) }}
         />
-        {fitToMarkers && <FitBounds markers={markers} />}
+        {fitToMarkers && !focus && <FitBounds markers={markers} />}
+        {focus && <FocusOn focus={focus} />}
         {onMapClick && <ClickHandler onMapClick={onMapClick} />}
         {markers.map((m) => (
           <Marker
