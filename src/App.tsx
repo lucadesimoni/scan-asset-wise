@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import AssetView from "./pages/AssetView";
@@ -41,7 +42,13 @@ const App = () => (
             <Route path="/scan" element={<ProtectedRoute><ScanAsset /></ProtectedRoute>} />
             <Route path="/search-by-area" element={<ProtectedRoute><SearchAssetsByArea /></ProtectedRoute>} />
             <Route path="/area/:areaId/assets" element={<ProtectedRoute><AreaAssets /></ProtectedRoute>} />
-            <Route path="/map" element={<ProtectedRoute><MapView /></ProtectedRoute>} />
+            <Route path="/map" element={
+              <ProtectedRoute>
+                <ErrorBoundary>
+                  <MapView />
+                </ErrorBoundary>
+              </ProtectedRoute>
+            } />
             <Route path="/hierarchy" element={<ProtectedRoute requireRole={['admin', 'configurator']}><HierarchyManagement /></ProtectedRoute>} />
             <Route path="/assets" element={<ProtectedRoute requireRole={['admin', 'configurator']}><AssetsManagement /></ProtectedRoute>} />
             <Route path="/asset-classes" element={<ProtectedRoute requireRole="admin"><AssetClassesManagement /></ProtectedRoute>} />
