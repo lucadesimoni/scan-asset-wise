@@ -348,11 +348,17 @@ const MapView = () => {
                       : `Click a marker to drill into its buildings. ${siteMarkers.length} placed.`}
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-3">
+                <LocationRequestButton
+                  onLocated={(lat, lng) =>
+                    setMapFocus({ lat, lng, zoom: 13, nonce: Date.now() })
+                  }
+                />
                 <OsmMap
                   markers={siteMarkers}
                   onMapClick={pickerMode === "site" ? handleMapClick : undefined}
                   pickerMode={pickerMode === "site"}
+                  focus={mapFocus}
                 />
               </CardContent>
             </Card>
