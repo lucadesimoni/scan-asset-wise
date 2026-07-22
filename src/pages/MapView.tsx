@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ArrowLeft, Building2, MapPin, Loader2, Pencil, X, Crosshair } from "lucide-react";
 import { OsmMap, type OsmMarker } from "@/components/map/OsmMap";
 import { FloorSchematic, type FloorArea, type FloorAsset } from "@/components/map/FloorSchematic";
+import { LocationRequestButton } from "@/components/map/LocationRequestButton";
 import { toast } from "sonner";
 
 type View = "sites" | "buildings" | "floor";
@@ -29,6 +30,7 @@ const MapView = () => {
 
   const [pickerMode, setPickerMode] = useState<null | "site" | "building" | "asset">(null);
   const [pickerTargetId, setPickerTargetId] = useState<string | null>(null);
+  const [mapFocus, setMapFocus] = useState<{ lat: number; lng: number; zoom?: number; nonce: number } | null>(null);
 
   // ---- Sites ----
   const sitesQ = useQuery({
@@ -346,11 +348,17 @@ const MapView = () => {
                       : `Click a marker to drill into its buildings. ${siteMarkers.length} placed.`}
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-3">
+                <LocationRequestButton
+                  onLocated={(lat, lng) =>
+                    setMapFocus({ lat, lng, zoom: 13, nonce: Date.now() })
+                  }
+                />
                 <OsmMap
                   markers={siteMarkers}
                   onMapClick={pickerMode === "site" ? handleMapClick : undefined}
                   pickerMode={pickerMode === "site"}
+                  focus={mapFocus}
                 />
               </CardContent>
             </Card>

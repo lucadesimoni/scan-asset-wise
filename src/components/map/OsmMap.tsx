@@ -37,6 +37,7 @@ interface OsmMapProps {
   onMapClick?: (lat: number, lng: number) => void;
   fitToMarkers?: boolean;
   pickerMode?: boolean;
+  focus?: { lat: number; lng: number; zoom?: number; nonce?: number } | null;
 }
 
 function FitBounds({ markers }: { markers: OsmMarker[] }) {
@@ -50,6 +51,14 @@ function FitBounds({ markers }: { markers: OsmMarker[] }) {
     const bounds = L.latLngBounds(markers.map((m) => [m.lat, m.lng] as [number, number]));
     map.fitBounds(bounds, { padding: [40, 40], maxZoom: 17 });
   }, [markers, map]);
+  return null;
+}
+
+function FocusOn({ focus }: { focus: NonNullable<OsmMapProps["focus"]> }) {
+  const map = useMap();
+  useEffect(() => {
+    map.flyTo([focus.lat, focus.lng], focus.zoom ?? 15, { duration: 0.8 });
+  }, [focus?.lat, focus?.lng, focus?.zoom, focus?.nonce, map]);
   return null;
 }
 
@@ -87,6 +96,7 @@ export function OsmMap({
   onMapClick,
   fitToMarkers = true,
   pickerMode = false,
+  focus = null,
 }: OsmMapProps) {
   const [tilesLoaded, setTilesLoaded] = useState(false);
   return (
@@ -111,7 +121,8 @@ export function OsmMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           eventHandlers={{ load: () => setTilesLoaded(true) }}
         />
-        {fitToMarkers && <FitBounds markers={markers} />}
+        {fitToMarkers && !focus && <FitBounds markers={markers} />}
+        {focus && <FocusOn focus={focus} />}
         {onMapClick && <ClickHandler onMapClick={onMapClick} />}
         {markers.map((m) => (
           <Marker
