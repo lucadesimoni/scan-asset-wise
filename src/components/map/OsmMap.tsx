@@ -88,8 +88,18 @@ export function OsmMap({
   fitToMarkers = true,
   pickerMode = false,
 }: OsmMapProps) {
+  const [tilesLoaded, setTilesLoaded] = useState(false);
   return (
-    <div style={{ height }} className="rounded-md overflow-hidden border border-border">
+    <div style={{ height }} className="relative rounded-md overflow-hidden border border-border">
+      {!tilesLoaded && (
+        <div className="absolute inset-0 z-[500] flex flex-col items-center justify-center gap-3 bg-muted/60 backdrop-blur-sm">
+          <Skeleton className="absolute inset-0 rounded-none" />
+          <div className="relative flex flex-col items-center gap-2 text-muted-foreground">
+            <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
+            <span className="text-sm">Loading map…</span>
+          </div>
+        </div>
+      )}
       <MapContainer
         center={center}
         zoom={zoom}
@@ -99,6 +109,7 @@ export function OsmMap({
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          eventHandlers={{ load: () => setTilesLoaded(true) }}
         />
         {fitToMarkers && <FitBounds markers={markers} />}
         {onMapClick && <ClickHandler onMapClick={onMapClick} />}
